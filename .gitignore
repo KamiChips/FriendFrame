@@ -1,2 +1,11 @@
 \docs
 gitleaks-before.json
+
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+test-results
+playwright-report
