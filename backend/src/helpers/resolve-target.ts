@@ -1,6 +1,5 @@
 import type { Queryable } from '../db/with-user.js';
 
-// Hacer interfaz para los datos de la funcion
 export enum REPORT_TARGETS {
     post = "post", 
     fragment = "fragment", 
@@ -33,10 +32,6 @@ async function findOne<T>(tx: Queryable, sql: string, params: unknown[]): Promis
     return rows[0] ?? null;
 }
 
-type Owned = { id: string, author_id: string };
-
-// export function resolveTarget(userId, type, id) {}
-// return (target, target_owner)
 export async function resolveTarget({ 
     tx, userId, targetId, contentType 
 } : ResolveTargetParams): Promise<ResolvedTarget> {
@@ -45,8 +40,10 @@ export async function resolveTarget({
 
     switch(contentType){
         case REPORT_TARGETS.post:{
-            const row = await findOne<Owned>(
-                tx, "SELECT id, author_id FROM posts WHERE id = $1", [targetId]);
+            const row = await findOne<{
+                post_id: string, author_id: string
+            }>(
+                tx, "SELECT post_id, author_id FROM posts WHERE post_id = $1", [targetId]);
             if (!row) throw notFound();
             target = row;
             ownerId = row.author_id;
@@ -54,8 +51,10 @@ export async function resolveTarget({
         }
 
         case REPORT_TARGETS.fragment:{
-            const row = await findOne<Owned>(
-                tx, "SELECT id, author_id FROM fragments WHERE id = $1", [targetId]);
+            const row = await findOne<{
+                fragment_id: string, author_id: string
+            }>(
+                tx, "SELECT fragment_id, author_id FROM fragments WHERE fragment_id = $1", [targetId]);
             if (!row) throw notFound();
             target = row;
             ownerId = row.author_id;
@@ -63,23 +62,25 @@ export async function resolveTarget({
         }
 
         case REPORT_TARGETS.comment:{
-            const row = await findOne<Owned>(
-                tx, "SELECT id, author_id FROM comments WHERE id = $1", [targetId]);
+            const row = await findOne<{
+                comment_id: string; user_id: string;
+            }>(
+                tx, "SELECT comment_id, user_id FROM comments WHERE comment_id = $1", [targetId]);
             if (!row) throw notFound();
             target = row;
-            ownerId = row.author_id;
+            ownerId = row.user_id;
             break;
         }
 
         case REPORT_TARGETS.message:{
             const msg = await findOne<{
-                id: string; chat_id: string; sender_id: string;
+                message_id: string; chat_id: string; sender_id: string;
                 content: string; created_at: string;
             }>(
                 tx,
-                `SELECT m.id, m.chat_id, m.sender_id, m.content, m.created_at
+                `SELECT m.message_id, m.chat_id, m.sender_id, m.content, m.created_at
                     FROM messages m
-                    WHERE m.id = $1 AND is_chat_member(m.chat_id, $2)`,
+                    WHERE m.message_id = $1 AND is_chat_member(m.chat_id, $2)`,
                 [targetId, userId]
             );
             if (!msg) throw notFound();
@@ -89,16 +90,16 @@ export async function resolveTarget({
         }
 
         case REPORT_TARGETS.profile:{
-            const profile = await findOne<{ id: string }>(
-                tx, "SELECT id FROM profiles WHERE id = $1", [targetId]);
+            const profile = await findOne<{ user_id: string }>(
+                tx, "SELECT user_id FROM users WHERE user_id = $1", [targetId]);
             if (!profile) throw notFound();
             target = profile;
-            ownerId = profile.id;
+            ownerId = profile.user_id;
             break;
         }
 
         default: {
-            const invaildType: never = contentType;
+            const invalidType: never = contentType;
             throw new HttpError(400, "INVALID_CONTENT_TYPE");
         }
     }
