@@ -21,7 +21,10 @@ export async function getAuthUser(): Promise<string> {
 }
 
 export async function getAccessToken(): Promise<string | null> {
-    const { data: { session }, error } = await supabase.auth.getSession();
+    const {
+        data: { session },
+        error,
+    } = await supabase.auth.getSession();
     if (error || !session) return null;
     return session.access_token;
 }
