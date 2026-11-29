@@ -16,8 +16,8 @@ infra/
 | Servicio | Recurso | Archivo | ¿Siempre encendido? |
 |---|---|---|---|
 | **Frontend** (panel de moderación) | Static Web App (Free) | `static_web_app.tf` | ✅ Sí (gratis) |
-| **Backend** (API) | App Service Plan B1 + Linux Web App (Node) | `app_service.tf` | ⏸️ Solo con `enable_compute = true` |
-| **Base de datos** | PostgreSQL Flexible Server 17 (B1ms) | `database.tf` | ⏸️ Solo con `enable_compute = true` |
+| **Backend** (API) | App Service Plan B1 + Linux Web App (Node) | `app_service.tf` | ⏸️ Apagado (`enable_api = false`): falta cuota de B1, ver sección 6 |
+| **Base de datos** | PostgreSQL Flexible Server 17 (B1ms) | `database.tf` | ✅ Encendido (`enable_database = true`) |
 | **Blob** | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf` | ✅ Sí |
 | **Secretos** | Key Vault (RBAC) | `key_vault.tf` | ✅ Sí |
 | **Costos** | Budget mensual con alertas por correo | `budget.tf` | ✅ Sí |
@@ -175,7 +175,8 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `prefix` | `friendframe` | Prefijo de los nombres |
 | `environment` | `dev` | Ambiente |
 | `location` | `centralus` | Región. Solo se permiten las de la política de la suscripción |
-| `enable_compute` | `false` | **Interruptor** de App Service y Postgres (ver sección 6) |
+| `enable_database` | `true` | **Interruptor** de Postgres y lo que depende de él (ver sección 6) |
+| `enable_api` | `false` | **Interruptor** del App Service de la API (ver sección 6) |
 | `allowed_ips` | `{}` | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`) |
 | `node_version` | `24-lts` | Versión de Node de la API |
 | `amount` | `40` | Presupuesto **mensual** en USD |
@@ -183,28 +184,41 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 
 ---
 
-## 6. El interruptor `enable_compute`
+## 6. Los interruptores `enable_database` y `enable_api`
 
-App Service (~13 USD/mes) y Postgres (~17 USD/mes) **cobran por hora**, aunque nadie los use. El crédito de Azure for Students es de **100 USD al año**: con todo encendido alcanza para unos 3 meses.
+App Service (~13 USD/mes) y Postgres (~17 USD/mes) **cobran por hora**, aunque nadie los use. El crédito de Azure for Students es de **100 USD al año**: con todo encendido alcanza para unos 3 meses. Por eso cada uno tiene su interruptor:
 
-Por eso están detrás de `enable_compute`:
+| Variable | Default | Controla |
+|---|---|---|
+| `enable_database` | `true` | Postgres, la base `friendframe`, sus configuraciones, el firewall `devs`, el secreto `database-url` y el output `db_host` |
+| `enable_api` | `false` | Service Plan, Web App y el output `api_url` |
+
+El firewall `api` necesita **los dos** (las IPs salen de la API, la regla vive en Postgres). Una `validation` impide `enable_api = true` con `enable_database = false`, porque la API usa el secreto `database-url`.
 
 | Valor | Resultado |
 |---|---|
-| `false` (default) | No existen. **Si existían, Terraform los destruye** |
-| `true` | Se crean |
+| `false` | El recurso no existe. **Si existía, Terraform lo destruye** |
+| `true` | Se crea |
 
-> ⚠️ "Apagar" en Terraform significa **destruir**, no pausar. Postgres tiene `prevent_destroy`: si ya tiene datos, poner `false` hace que el plan **falle** a propósito para no perderlos. Antes de que la base de datos guarde datos reales, hay que separar este interruptor en uno para la API y otro para la base de datos.
+> ⚠️ "Apagar" en Terraform significa **destruir**, no pausar. Postgres tiene `prevent_destroy`: si `enable_database` pasa a `false`, el plan **falla** a propósito para no perder datos.
 
-### El primer encendido (solo la primera vez)
+### Por qué la API está apagada
 
-La regla de firewall de la API usa las IPs de salida de la Web App, que no existen hasta que la Web App se crea. Por eso el primer encendido va en **dos pasos**, desde una laptop y avisando al equipo:
+La suscripción de estudiante tiene **cuota 0 para App Service B1**. Crear el Service Plan falla con `Operation cannot be completed without additional quota ... Current Limit (B1 App Service instances): 0`. Hay que pedir la cuota en el portal: [Quotas](https://aka.ms/azure-quota) → **App Service** → `Central US` → **B1** → solicitar **1**. Cuando la aprueben, se enciende la API (ver abajo).
+
+### Encender la API (solo la primera vez)
+
+La regla de firewall `api` usa las IPs de salida de la Web App, que no existen hasta que la Web App se crea. Por eso el primer encendido va en **dos pasos**, desde una laptop, avisando al equipo y **sin cerrar la terminal hasta que termine**:
 
 ```powershell
-terraform apply -var-file="devs.tfvars" -var="enable_compute=true" -target="azurerm_linux_web_app.main"
+terraform apply -var-file="devs.tfvars" -var="enable_api=true" -target="azurerm_linux_web_app.main"
 ```
 
-Después, cambien el default de `enable_compute` a `true` en un PR. Desde ahí, todo vuelve al flujo normal.
+Después, cambien el default de `enable_api` a `true` en un PR; ese PR aplica el resto (las reglas de firewall de la API). Desde ahí, todo vuelve al flujo normal.
+
+### Historial
+
+- **2026-11-28:** se intentó encender todo con un solo interruptor. El apply se interrumpió: Postgres quedó creado fuera del state y el lock quedó puesto. Se resolvió con `terraform force-unlock` y un bloque `import`. Después, el Service Plan falló por la cuota 0 de B1, y se separó el interruptor en `enable_database` (encendido) y `enable_api` (apagado).
 
 ---
 
@@ -218,7 +232,7 @@ az keyvault secret show --vault-name "<nombre del key vault>" --name "db-admin-p
 
 | Secreto | Lo usa |
 |---|---|
-| `database-url` | La API (solo existe con `enable_compute = true`) |
+| `database-url` | La API (solo existe con `enable_database = true`). Usa el usuario `app_user` |
 | `jwt-secret` | La API |
 | `blob-connection-string` | La API |
 | `db-admin-password` | El equipo, para tareas de administración en Postgres |
@@ -293,14 +307,18 @@ La parte de Key Vault solo funciona **después** de que el CI creó el Key Vault
 | `403` / `AuthorizationFailed` en el state o en Key Vault | Te falta un rol de **data plane** (Contributor no alcanza) | Pide al Owner que te agregue al bootstrap |
 | `tenant ID was not specified` / `AzureCli Authorizer` en el CI | Una Variable de GitHub está vacía o mal nombrada | Revisa el bloque `env:` del paso en el log |
 | `AADSTS700213` | El workflow corrió desde una rama en la que Azure no confía | Solo `main` y PRs están permitidos |
-| `Invalid index` / `empty tuple` | Referencia `[0]` a un recurso apagado por `enable_compute` | Ponle el mismo interruptor al recurso que lo usa |
+| `Invalid index` / `empty tuple` | Referencia `[0]` a un recurso apagado por `enable_database` o `enable_api` | Ponle el mismo interruptor al recurso que lo usa |
 | `Invalid for_each argument ... known only after apply` | Primer encendido de la API | Ver sección 6 |
 | `Instance cannot be destroyed` | `prevent_destroy` en Postgres | Es una protección: no apagues la base de datos con datos |
+| `Operation cannot be completed without additional quota` | La suscripción no tiene cuota para ese SKU (por ejemplo, B1 = 0) | Pide la cuota en el portal (Quotas). El `plan` no lo detecta: solo falla en el `apply` |
+| `A resource with the ID ... already exists` | El recurso existe en Azure pero no en el state (por ejemplo, un apply interrumpido) | Impórtalo con un bloque `import { to = ..., id = "..." }` y haz plan/apply. Después borra el bloque |
+| Un apply se cortó a la mitad | Se cerró la terminal o la sesión | 1) `terraform plan` para ver el lock; 2) confirma con `Who` y `Created` (en UTC) que es tuyo; 3) `terraform force-unlock <ID>`; 4) importa lo que quedó huérfano |
 
 ---
 
 ## Pendientes
 
-- [ ] Separar `enable_compute` en `enable_api` y `enable_database`.
-- [ ] Script SQL para crear `app_user` (permisos mínimos) al encender Postgres.
+- [x] Separar `enable_compute` en `enable_api` y `enable_database`.
+- [ ] Cuota de App Service B1 aprobada → encender `enable_api`.
+- [ ] Script SQL para crear `app_user` (permisos mínimos) en Postgres.
 - [ ] Workflows de despliegue de la API y del panel.
