@@ -15,6 +15,11 @@ resource "azurerm_container_app_environment" "main" {
   location            = data.azurerm_resource_group.main.location
   resource_group_name = data.azurerm_resource_group.main.name
   tags                = local.tags
+
+  lifecycle {
+    # El entorno "Express" agrega su propio perfil "Consumption" (ver arriba).
+    ignore_changes = [workload_profile]
+  }
 }
 
 resource "azurerm_container_app" "api" {
@@ -83,6 +88,17 @@ resource "azurerm_container_app" "api" {
   depends_on = [azurerm_key_vault_secret.database_url]
 
   lifecycle {
-    ignore_changes = [template[0].container[0].image]
+    ignore_changes = [
+      # La imagen la cambia el CI en cada despliegue; Terraform no debe revertirla.
+      template[0].container[0].image,
+      # Valores que el entorno "Express" pone por su cuenta. Sin esto, cada plan
+      # querria quitarlos y Azure los volveria a poner (drift permanente).
+      workload_profile_name,
+      ingress[0].transport,
+      ingress[0].traffic_weight,
+      template[0].cooldown_period_in_seconds,
+      template[0].polling_interval_in_seconds,
+      template[0].http_scale_rule,
+    ]
   }
 }
