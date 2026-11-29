@@ -28,7 +28,11 @@ function fakeBlob(size = 1000) {
         },
       }),
       getBlockBlobClient: (name: string) => ({
-        upload: async (body: string, _len: number, o?: any) => {
+        upload: async (
+          body: string,
+          _len: number,
+          o?: { blobHTTPHeaders?: { blobContentType?: string } },
+        ) => {
           uploads.set(`${container}/${name}`, {
             body,
             type: o?.blobHTTPHeaders?.blobContentType,
