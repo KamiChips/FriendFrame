@@ -10,12 +10,12 @@ output "resource_group_id" {
 
 output "db_host" {
   # Interruptor en un output: null = el output no aparece
-  value       = var.enable_compute ? azurerm_postgresql_flexible_server.main[0].fqdn : null
+  value       = var.enable_database ? azurerm_postgresql_flexible_server.main[0].fqdn : null
   description = "The servers fqdn"
 }
 
 output "api_url" {
-  value       = var.enable_compute ? "https://${azurerm_linux_web_app.main[0].default_hostname}" : null
+  value       = var.enable_api ? "https://${azurerm_linux_web_app.main[0].default_hostname}" : null
   description = "API URL"
 }
 

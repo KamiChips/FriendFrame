@@ -15,8 +15,8 @@ resource "random_password" "db_app" {
 }
 
 resource "azurerm_postgresql_flexible_server" "main" {
-  # Interruptor: solo existe si enable_compute = true (ver variables.tf)
-  count = var.enable_compute ? 1 : 0
+  # Interruptor: solo existe si enable_database = true (ver variables.tf)
+  count = var.enable_database ? 1 : 0
 
   name                   = "psql-${local.name}-${random_string.suffix.result}"
   resource_group_name    = data.azurerm_resource_group.main.name
@@ -48,8 +48,8 @@ resource "azurerm_postgresql_flexible_server" "main" {
 }
 
 resource "azurerm_postgresql_flexible_server_database" "friendframe" {
-  # Interruptor: solo existe si enable_compute = true (ver variables.tf)
-  count = var.enable_compute ? 1 : 0
+  # Interruptor: solo existe si enable_database = true (ver variables.tf)
+  count = var.enable_database ? 1 : 0
 
   server_id = azurerm_postgresql_flexible_server.main[0].id
   name      = "friendframe"
@@ -61,8 +61,8 @@ resource "azurerm_postgresql_flexible_server_database" "friendframe" {
 }
 
 resource "azurerm_postgresql_flexible_server_configuration" "extensions" {
-  # Interruptor: solo existe si enable_compute = true (ver variables.tf)
-  count = var.enable_compute ? 1 : 0
+  # Interruptor: solo existe si enable_database = true (ver variables.tf)
+  count = var.enable_database ? 1 : 0
 
   server_id = azurerm_postgresql_flexible_server.main[0].id
   name      = "azure.extensions"
@@ -70,8 +70,8 @@ resource "azurerm_postgresql_flexible_server_configuration" "extensions" {
 }
 
 resource "azurerm_postgresql_flexible_server_configuration" "require_ssl" {
-  # Interruptor: solo existe si enable_compute = true (ver variables.tf)
-  count = var.enable_compute ? 1 : 0
+  # Interruptor: solo existe si enable_database = true (ver variables.tf)
+  count = var.enable_database ? 1 : 0
 
   server_id = azurerm_postgresql_flexible_server.main[0].id
   name      = "require_secure_transport"
@@ -80,7 +80,7 @@ resource "azurerm_postgresql_flexible_server_configuration" "require_ssl" {
 
 resource "azurerm_postgresql_flexible_server_firewall_rule" "devs" {
   # Interruptor con for_each: mapa vacío = 0 reglas
-  for_each         = var.enable_compute ? var.allowed_ips : {}
+  for_each         = var.enable_database ? var.allowed_ips : {}
   name             = "dev-${each.key}"
   server_id        = azurerm_postgresql_flexible_server.main[0].id
   start_ip_address = each.value
@@ -89,7 +89,8 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "devs" {
 
 resource "azurerm_postgresql_flexible_server_firewall_rule" "api" {
   # Interruptor con for_each: set vacío = 0 reglas
-  for_each         = var.enable_compute ? toset(azurerm_linux_web_app.main[0].possible_outbound_ip_address_list) : toset([])
+  # Necesita las dos: las IPs salen de la API y la regla vive en Postgres
+  for_each         = var.enable_api && var.enable_database ? toset(azurerm_linux_web_app.main[0].possible_outbound_ip_address_list) : toset([])
   name             = "api-${replace(each.value, ".", "-")}"
   server_id        = azurerm_postgresql_flexible_server.main[0].id
   start_ip_address = each.value

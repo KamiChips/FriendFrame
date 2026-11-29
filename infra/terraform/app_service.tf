@@ -4,8 +4,8 @@ resource "random_password" "jwt" {
 }
 
 resource "azurerm_service_plan" "main" {
-  # Interruptor: solo existe si enable_compute = true (ver variables.tf)
-  count = var.enable_compute ? 1 : 0
+  # Interruptor: solo existe si enable_api = true (ver variables.tf)
+  count = var.enable_api ? 1 : 0
 
   name                = "asp-${local.name}"
   location            = data.azurerm_resource_group.main.location
@@ -24,8 +24,8 @@ data "azurerm_user_assigned_identity" "api" {
 }
 
 resource "azurerm_linux_web_app" "main" {
-  # Interruptor: solo existe si enable_compute = true (ver variables.tf)
-  count = var.enable_compute ? 1 : 0
+  # Interruptor: solo existe si enable_api = true (ver variables.tf)
+  count = var.enable_api ? 1 : 0
 
   name                                           = "app-${local.name}-${random_string.suffix.result}"
   location                                       = data.azurerm_resource_group.main.location
