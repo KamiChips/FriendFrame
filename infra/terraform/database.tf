@@ -87,12 +87,19 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "devs" {
   end_ip_address   = each.value
 }
 
-resource "azurerm_postgresql_flexible_server_firewall_rule" "api" {
-  # Interruptor con for_each: set vacío = 0 reglas
-  # Necesita las dos: las IPs salen de la API y la regla vive en Postgres
-  for_each         = var.enable_api && var.enable_database ? toset(azurerm_container_app.api[0].outbound_ip_addresses) : toset([])
-  name             = "api-${replace(each.value, ".", "-")}"
+# La API corre en Container Apps "Express", que NO tiene IPs de salida fijas
+# (outbound_ip_addresses = []). La unica forma de que llegue a Postgres es la regla
+# especial 0.0.0.0, que permite conexiones desde servicios de Azure.
+# RIESGO ACEPTADO por las restricciones de Azure for Students: cualquier recurso de
+# Azure puede INTENTAR conectarse. Siguen protegiendo: contraseña aleatoria de 32
+# caracteres (solo en Key Vault), TLS obligatorio (require_secure_transport) y
+# app_user con minimo privilegio. Desde fuera de Azure sigue bloqueado.
+resource "azurerm_postgresql_flexible_server_firewall_rule" "azure_services" {
+  # Necesita las dos: la regla es para la API y vive en Postgres
+  count = var.enable_api && var.enable_database ? 1 : 0
+
+  name             = "AllowAzureServices"
   server_id        = azurerm_postgresql_flexible_server.main[0].id
-  start_ip_address = each.value
-  end_ip_address   = each.value
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "0.0.0.0"
 }

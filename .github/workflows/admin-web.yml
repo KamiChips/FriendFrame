@@ -7,6 +7,7 @@ on:
   push:
     branches: [main]
     paths: ["admin-web/**", ".github/workflows/admin-web.yml"]
+  workflow_dispatch:
 
 defaults:
   run:
@@ -14,6 +15,14 @@ defaults:
 
 permissions:
   contents: read
+
+concurrency:
+  group: admin-web-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-friendframe-dev
+  STATIC_WEB_APP: stapp-friendframe-dev-0507y
 
 jobs:
   check:
@@ -56,3 +65,47 @@ jobs:
           name: playwright-report
           path: admin-web/playwright-report
           retention-days: 7
+
+  # Push a main: despliega en la Azure Static Web App el MISMO build que probó "check"
+  deploy:
+    name: Desplegar en Azure Static Web App
+    needs: [check, e2e]
+    # Solo desde main: Azure solo confía en tokens OIDC de main y de PRs
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC para entrar a Azure
+    defaults:
+      run:
+        working-directory: . # este job no hace checkout: no existe admin-web/
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: admin-web-dist
+          path: dist
+
+      - name: Login a Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # La Static Web App pide un "deployment token". En lugar de guardarlo como
+      # secreto en GitHub (una contraseña de larga duración), se pide en cada
+      # despliegue con la identidad OIDC y se oculta de los logs.
+      - name: Obtener token de despliegue
+        run: |
+          token=$(az staticwebapp secrets list -g "$RESOURCE_GROUP" -n "$STATIC_WEB_APP" --query properties.apiKey -o tsv)
+          echo "::add-mask::$token"
+          echo "SWA_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Desplegar
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ env.SWA_TOKEN }}
+          action: upload
+          app_location: dist
+          skip_app_build: true
+          skip_api_build: true
