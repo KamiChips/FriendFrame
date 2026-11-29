@@ -14,5 +14,5 @@
         "sourceMap": true,
         "types": ["node"]
     },
-    "include": ["src/**/*.ts", "eslint.config.js"]
+    "include": ["src/**/*.ts", "eslint.config.js", "__tests__/evidence.test.ts"]
 }

@@ -1,12 +1,13 @@
 import path from 'node:path';
-import type { BlobServiceClient } from '@azure/storage-blob';
-import type { Queryable } from '../db/with-user.js';
+import { BlobServiceClient } from '@azure/storage-blob';
+import { env } from '../config/env.js';
+import { withUser } from '../db/with-user.js';
 import { REPORT_TARGETS } from '../helpers/resolve-target.js';
 
 const EVIDENCE_CONTAINER = 'moderation-evidence';
 const MEDIA_CONTAINER = 'media';
 const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SAFE_ID_RE = /^[\w-]+$/;
 
 // Tablas fijas en el servidor: nada de esto viene del usuario.
 const SOURCES: Record<REPORT_TARGETS, { table: string; idColumn: string }> = {
@@ -22,25 +23,28 @@ export interface EvidenceTarget {
   targetId: string;
 }
 
-export interface EvidenceDeps {
-  tx: Queryable;
-  blob: BlobServiceClient;
-}
+let defaultBlob: BlobServiceClient | undefined;
+const getBlob = () =>
+  (defaultBlob ??= BlobServiceClient.fromConnectionString(env.BLOB_CONNECTION_STRING));
 
 /** Guarda la evidencia y devuelve la ruta para reports.evidence_path. */
 export async function saveEvidence(
-  { tx, blob }: EvidenceDeps,
+  reporterId: string,
   reportId: string,
   target: EvidenceTarget,
+  blob: BlobServiceClient = getBlob(),
 ): Promise<string> {
-  if (!UUID_RE.test(reportId)) throw new Error('INVALID_REPORT_ID');
+  if (!SAFE_ID_RE.test(reportId)) throw new Error('INVALID_REPORT_ID');
 
+  // Lectura corta en su propia conexión; la subida a Blob va fuera de ella.
   const src = SOURCES[target.contentType];
-  const { rows } = await tx.query<Record<string, unknown>>(
-    `SELECT * FROM ${src.table} WHERE ${src.idColumn} = $1`,
-    [target.targetId],
-  );
-  const row = rows[0];
+  const row = await withUser(reporterId, async (tx) => {
+    const { rows } = await tx.query<Record<string, unknown>>(
+      `SELECT * FROM ${src.table} WHERE ${src.idColumn} = $1`,
+      [target.targetId],
+    );
+    return rows[0];
+  });
   if (!row) throw new Error('EVIDENCE_TARGET_NOT_FOUND');
 
   const prefix = `reports/${reportId}`;
