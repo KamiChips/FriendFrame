@@ -176,11 +176,17 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `environment`     | `dev`         | Ambiente                                                           |
 | `location`        | `centralus`   | Región. Solo se permiten las de la política de la suscripción      |
 | `enable_database` | `true`        | **Interruptor** de Postgres y lo que depende de él (ver sección 6) |
-| `enable_api`      | `false`       | **Interruptor** de la API en Container Apps (ver sección 6)        |
-| `allowed_ips`     | `{}`          | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`)      |
-| `node_version`    | `24-lts`      | Versión de Node de la API                                          |
-| `amount`          | `40`          | Presupuesto **mensual** en USD                                     |
-| `contact_emails`  | `{}`          | Correos que reciben las alertas del budget                         |
+
+<<<<<<< HEAD
+| `enable_api` | `false` | **Interruptor** de la API en Container Apps (ver sección 6) |
+=======
+| `enable_api` | `false` | **Interruptor** de la API en Container Apps (ver sección 6) |
+
+> > > > > > > 8dda7656d86e898894b51ab487ea62680107cd9b
+> > > > > > > | `allowed_ips` | `{}` | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`) |
+> > > > > > > | `node_version` | `24-lts` | Versión de Node de la API |
+> > > > > > > | `amount` | `40` | Presupuesto **mensual** en USD |
+> > > > > > > | `contact_emails` | `{}` | Correos que reciben las alertas del budget |
 
 ---
 
