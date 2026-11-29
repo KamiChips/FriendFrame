@@ -254,10 +254,16 @@ Postgres solo acepta conexiones de IPs permitidas. Para una sesión temporal:
 
 ```powershell
 $ip = (Invoke-RestMethod https://api.ipify.org)
-az postgres flexible-server firewall-rule create --resource-group rg-friendframe-dev --name <servidor> --rule-name "temp-$env:USERNAME" --start-ip-address $ip --end-ip-address $ip
+az postgres flexible-server firewall-rule create --resource-group rg-friendframe-dev --server-name <servidor> --name "temp-$env:USERNAME" --start-ip-address $ip --end-ip-address $ip
 ```
 
-**Bórrala al terminar** (`az postgres flexible-server firewall-rule delete ...`). La conexión siempre debe usar `sslmode=require`.
+**Bórrala al terminar:**
+
+```powershell
+az postgres flexible-server firewall-rule delete --resource-group rg-friendframe-dev --server-name <servidor> --name "temp-$env:USERNAME" --yes
+```
+
+La conexión siempre debe usar `sslmode=require`. **No** uses `allowed_ips` en tu `devs.tfvars` para esto: el CI no tiene tu archivo y borraría la regla en el siguiente `apply`.
 
 ---
 
