@@ -12,6 +12,7 @@ import {
 } from '@/services/supabase/interactions/likes';
 import { PublicationTarget } from '@/services/supabase/interactions/types';
 import ShareChatModal from '../actions/share-chat-modal';
+import { ReportModal } from '../common/report-modal';
 
 type FeedCardPublicationType = 'post' | 'fragment';
 
@@ -58,6 +59,7 @@ export default function FeedCard({
     const [isCommentsModalVisible, setCommentsModalVisible] = useState(false);
     const [isMenuVisible, setMenuVisible] = useState(false);
     const [shareVisible, setShareVisible] = useState(false);
+    const [reportVisible, setReportVisible] = useState(false);
 
     const [liked, setLiked] = useState(isLiked);
     const [count, setCount] = useState(likesCount);
@@ -225,6 +227,23 @@ export default function FeedCard({
                         color="#8A8A8E"
                     />
                 </Pressable>
+
+                {/* AUN MAS NUEVO: Botón Reportar B) */}
+                {!isOwnPost && publicationId && (
+                    <Pressable
+                        className="ml-6 flex-row items-center"
+                        onPress={() => setReportVisible(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Report"
+                        hitSlop={8}
+                    >
+                        <Ionicons
+                            name="flag-outline"
+                            size={22}
+                            color="#8A8A8E"
+                        />
+                    </Pressable>
+                )}
             </View>
 
             {/* MODAL DE COMENTARIOS */}
@@ -256,6 +275,18 @@ export default function FeedCard({
                 target={target}
                 onShared={(shared) => {}}
             />
+
+            {/* MODAL DE REPORTAR */}
+            {publicationId && (
+                <ReportModal
+                    visible={reportVisible}
+                    targetId={publicationId}
+                    targetType={
+                        publicationType === 'fragment' ? 'fragment' : 'post'
+                    }
+                    onClose={() => setReportVisible(false)}
+                />
+            )}
         </View>
     );
 }
