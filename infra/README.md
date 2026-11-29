@@ -13,14 +13,14 @@ infra/
 
 ## 1. Qué hay en Azure
 
-| Servicio                           | Recurso                                                        | Archivo             | ¿Siempre encendido?                                                 |
-| ---------------------------------- | -------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------- |
-| **Frontend** (panel de moderación) | Static Web App (Free)                                          | `static_web_app.tf` | ✅ Sí (gratis)                                                      |
-| **Backend** (API) | Azure Container Apps (Consumption, escala a cero) | `container_app.tf` | ⏸️ Apagado hasta el primer encendido (`enable_api`), ver sección 6 |
-| **Base de datos**                  | PostgreSQL Flexible Server 17 (B1ms)                           | `database.tf`       | ✅ Encendido (`enable_database = true`)                             |
-| **Blob**                           | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf`        | ✅ Sí                                                               |
-| **Secretos**                       | Key Vault (RBAC)                                               | `key_vault.tf`      | ✅ Sí                                                               |
-| **Costos**                         | Budget mensual con alertas por correo                          | `budget.tf`         | ✅ Sí                                                               |
+| Servicio                           | Recurso                                                        | Archivo             | ¿Siempre encendido?                                                |
+| ---------------------------------- | -------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------ |
+| **Frontend** (panel de moderación) | Static Web App (Free)                                          | `static_web_app.tf` | ✅ Sí (gratis)                                                     |
+| **Backend** (API)                  | Azure Container Apps (Consumption, escala a cero)              | `container_app.tf`  | ⏸️ Apagado hasta el primer encendido (`enable_api`), ver sección 6 |
+| **Base de datos**                  | PostgreSQL Flexible Server 17 (B1ms)                           | `database.tf`       | ✅ Encendido (`enable_database = true`)                            |
+| **Blob**                           | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf`        | ✅ Sí                                                              |
+| **Secretos**                       | Key Vault (RBAC)                                               | `key_vault.tf`      | ✅ Sí                                                              |
+| **Costos**                         | Budget mensual con alertas por correo                          | `budget.tf`         | ✅ Sí                                                              |
 
 Todo vive en el resource group **`rg-friendframe-dev`** (región `centralus`).
 
@@ -176,7 +176,7 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `environment`     | `dev`         | Ambiente                                                           |
 | `location`        | `centralus`   | Región. Solo se permiten las de la política de la suscripción      |
 | `enable_database` | `true`        | **Interruptor** de Postgres y lo que depende de él (ver sección 6) |
-| `enable_api` | `false` | **Interruptor** de la API en Container Apps (ver sección 6) |
+| `enable_api`      | `false`       | **Interruptor** de la API en Container Apps (ver sección 6)        |
 | `allowed_ips`     | `{}`          | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`)      |
 | `node_version`    | `24-lts`      | Versión de Node de la API                                          |
 | `amount`          | `40`          | Presupuesto **mensual** en USD                                     |
@@ -191,7 +191,7 @@ Postgres (~17 USD/mes) **cobra por hora**, aunque nadie lo use. La API en Contai
 | Variable          | Default | Controla                                                                                                                  |
 | ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `enable_database` | `true`  | Postgres, la base `friendframe`, sus configuraciones, el firewall `devs`, el secreto `database-url` y el output `db_host` |
-| `enable_api` | `false` | Entorno de Container Apps, la Container App de la API y el output `api_url` |
+| `enable_api`      | `false` | Entorno de Container Apps, la Container App de la API y el output `api_url`                                               |
 
 El firewall `api` necesita **los dos** (las IPs salen de la API, la regla vive en Postgres). Una `validation` impide `enable_api = true` con `enable_database = false`, porque la API usa el secreto `database-url`.
 
