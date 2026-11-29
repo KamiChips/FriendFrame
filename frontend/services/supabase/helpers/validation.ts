@@ -19,3 +19,12 @@ export async function getAuthUser(): Promise<string> {
     if (error || !user) throw new Error('No active session.');
     return user.id;
 }
+
+export async function getAccessToken(): Promise<string | null> {
+    const {
+        data: { session },
+        error,
+    } = await supabase.auth.getSession();
+    if (error || !session) return null;
+    return session.access_token;
+}

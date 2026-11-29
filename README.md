@@ -13,7 +13,7 @@ El proyecto se está extendiendo con un **panel de moderación** (frontend web +
 | App móvil | `frontend/` | ✅ En desarrollo activo (sobre Supabase) |
 | Infraestructura en Azure | `infra/` | ✅ Lista: frontend, backend, base de datos, blob y Key Vault en Terraform |
 | API del panel de moderación | `backend/` | 🚧 Por iniciar |
-| Panel de moderación (web) | `admin-panel/` | 🚧 Por iniciar |
+| Panel de moderación (web) | `admin-web/` | 🚧 En desarrollo: Vite + React + TS con datos simulados ([README](admin-web/README.md)) |
 
 ---
 
@@ -50,7 +50,7 @@ El proyecto se está extendiendo con un **panel de moderación** (frontend web +
 | Servicio de Azure | Uso |
 |---|---|
 | Static Web App | Hosting del panel de moderación |
-| App Service (Linux, Node 24) | API del panel |
+| Container Apps (Node 24, escala a cero) | API del panel |
 | PostgreSQL Flexible Server 17 | Base de datos del panel |
 | Storage Account (Blob) | Multimedia y evidencia de moderación (inmutable) |
 | Key Vault | Secretos de la API |
@@ -85,7 +85,7 @@ FriendFrame/
 │   ├── Dockerfile          # Imagen para pruebas y build web (nginx)
 │   └── .env.example        # Variables que necesita la app (sin valores)
 ├── backend/                # API del panel de moderación (por iniciar)
-├── admin-panel/            # Panel de moderación web (por iniciar)
+├── admin-web/              # Panel de moderación web (Vite + React + TS)
 ├── infra/
 │   ├── bootstrap/          # Script inicial de Azure (solo Owner)
 │   ├── terraform/          # Recursos de Azure
