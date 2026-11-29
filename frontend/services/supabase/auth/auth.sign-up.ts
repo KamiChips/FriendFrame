@@ -22,7 +22,7 @@ export async function signUp({
     full_name,
     username,
     ip,
-}: SignUpParams & { ip: string }): Promise<AuthResult<AuthUser>> {
+}: SignUpParams & { ip?: string }): Promise<AuthResult<AuthUser>> {
     try {
         safeLogger.debug('[SIGNUP] Iniciando');
         const cleanEmail = validateEmail(email);
@@ -31,9 +31,11 @@ export async function signUp({
         validatePassword(password);
 
         // Rate limit por IP ANTES de tocar la base de datos
-        const rateLimit = await signupAttempts(ip);
-        if (!rateLimit.success) {
-            return { data: null, error: SIGNUP_RATE_LIMIT_MESSAGE };
+        if (ip) {
+            const rateLimit = await signupAttempts(ip);
+            if (!rateLimit.success) {
+                return { data: null, error: SIGNUP_RATE_LIMIT_MESSAGE };
+            }
         }
 
         // Verificar username disponible antes de crear la cuenta
