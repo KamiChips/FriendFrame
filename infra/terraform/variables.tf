@@ -27,10 +27,10 @@ variable "allowed_ips" {
   default     = {}
 }
 
-variable "node_version" {
+variable "api_image" {
   type        = string
-  default     = "24-lts"
-  description = "Node version for the web app"
+  default     = "ghcr.io/kamichips/friendframe-api:latest"
+  description = "Imagen con la que se CREA la Container App. Despues los despliegues los hace el CI (.github/workflows/backend.yml); Terraform ignora cambios de imagen"
 }
 
 variable "amount" {
@@ -54,7 +54,7 @@ variable "enable_database" {
 variable "enable_api" {
   type        = bool
   default     = false
-  description = "Crea (true) o destruye (false) el App Service de la API (~13 USD/mes). En false hasta que Azure apruebe la cuota de App Service B1 (la suscripcion tiene limite 0)"
+  description = "Crea (true) o destruye (false) la API en Azure Container Apps (plan Consumption, escala a cero: ~0 USD/mes). La imagen ghcr.io/kamichips/friendframe-api debe existir antes de encenderla"
 
   validation {
     condition     = !var.enable_api || var.enable_database

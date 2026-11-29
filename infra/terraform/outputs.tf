@@ -15,7 +15,7 @@ output "db_host" {
 }
 
 output "api_url" {
-  value       = var.enable_api ? "https://${azurerm_linux_web_app.main[0].default_hostname}" : null
+  value       = var.enable_api ? "https://${azurerm_container_app.api[0].ingress[0].fqdn}" : null
   description = "API URL"
 }
 

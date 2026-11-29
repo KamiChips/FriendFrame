@@ -50,7 +50,7 @@ El proyecto se está extendiendo con un **panel de moderación** (frontend web +
 | Servicio de Azure | Uso |
 |---|---|
 | Static Web App | Hosting del panel de moderación |
-| App Service (Linux, Node 24) | API del panel |
+| Container Apps (Node 24, escala a cero) | API del panel |
 | PostgreSQL Flexible Server 17 | Base de datos del panel |
 | Storage Account (Blob) | Multimedia y evidencia de moderación (inmutable) |
 | Key Vault | Secretos de la API |
