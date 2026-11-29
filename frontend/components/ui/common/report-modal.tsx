@@ -12,9 +12,17 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useColorScheme } from 'nativewind';
 import {
+    GRADIENTS,
+    PLACEHOLDER,
+    SPINNER,
+    TARGET_LABELS,
+    REASONS,
+    ERROR_MESSAGES,
+    FALLBACK_ERROR,
+} from "@/constants/reports";
+import {
     ReportsApiError,
     type ReportReason,
-    type ReportsErrorCode,
     type ReportTargetType,
 } from '@/services/api/reports-types';
 import { createReport } from '@/services/api/reports';
@@ -27,42 +35,6 @@ interface ReportModalProps {
     onSuccess?: () => void;
 }
 type ReportFormProps = Omit<ReportModalProps, 'visible'>;
-
-const GRADIENTS = {
-    light: ['#30C2D9', '#FF9B42'],
-    dark: ['#AA3E14', '#115A67'],
-} as const;
-const PLACEHOLDER = { light: '#18224099', dark: '#FAFAFA99' }; // background.dark / light at ~60%
-const SPINNER = { light: '#182240', dark: '#FAFAFA' };
-
-const TARGET_LABELS: Record<ReportTargetType, string> = {
-    post: 'post',
-    fragment: 'fragment',
-    comment: 'comment',
-    message: 'message',
-    profile: 'profile',
-};
-
-const REASONS: { value: ReportReason; label: string }[] = [
-    { value: 'spam', label: 'Spam' },
-    { value: 'scam', label: 'Scam' },
-    { value: 'false account', label: 'False account' },
-    { value: 'bullying', label: 'Bullying' },
-    { value: 'hate speech', label: 'Hate speech' },
-    { value: 'explicit content', label: 'Explicit content' },
-];
-
-const ERROR_MESSAGES: Partial<Record<ReportsErrorCode, string>> = {
-    ALREADY_REPORTED: "You've already reported this.",
-    TOO_MANY_REPORTS: "You've sent too many reports. Please try again later.",
-    ACCOUNT_SUSPENDED: "Your account can't submit reports right now.",
-    CANNOT_REPORT_SELF: "You can't report your own content.",
-    NOT_FOUND: 'This content is no longer available.',
-    NETWORK_ERROR: 'No connection. Check your internet and try again.',
-    VALIDATION_ERROR: "Something in your report isn't valid. Please check it.",
-    UNAUTHORIZED: 'Your session expired. Please sign in again.',
-};
-const FALLBACK_ERROR = 'Something went wrong. Please try again.';
 
 function ReportForm({
     targetId,
