@@ -1,4 +1,8 @@
-import { ReportTargetType, ReportReason, ReportsErrorCode } from '../services/api/reports-types';
+import {
+    ReportTargetType,
+    ReportReason,
+    ReportsErrorCode,
+} from '../services/api/reports-types';
 
 export const GRADIENTS = {
     light: ['#30C2D9', '#FF9B42'],

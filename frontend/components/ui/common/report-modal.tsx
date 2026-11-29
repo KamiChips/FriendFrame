@@ -19,7 +19,7 @@ import {
     REASONS,
     ERROR_MESSAGES,
     FALLBACK_ERROR,
-} from "@/constants/reports";
+} from '@/constants/reports';
 import {
     ReportsApiError,
     type ReportReason,
