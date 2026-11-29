@@ -53,7 +53,7 @@ variable "enable_database" {
 
 variable "enable_api" {
   type        = bool
-  default     = false
+  default     = true
   description = "Crea (true) o destruye (false) la API en Azure Container Apps (plan Consumption, escala a cero: ~0 USD/mes). La imagen ghcr.io/kamichips/friendframe-api debe existir antes de encenderla"
 
   validation {
