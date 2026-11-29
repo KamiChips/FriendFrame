@@ -226,6 +226,7 @@ Después, cambien el default de `enable_api` a `true` en un PR; ese PR aplica el
 
 - **2026-11-28:** se intentó encender todo con un solo interruptor. El apply se interrumpió: Postgres quedó creado fuera del state y el lock quedó puesto. Se resolvió con `terraform force-unlock` y un bloque `import`. Después, el Service Plan falló por la cuota 0 de B1, y se separó el interruptor en `enable_database` (encendido) y `enable_api` (apagado).
 - **2026-11-29:** la cuota de App Service fue rechazada (B1 y F1 = 0 en toda la suscripción). La API se movió a Azure Container Apps: `app_service.tf` → `container_app.tf`, imagen en GHCR, despliegue con `backend.yml`.
+- **2026-11-29:** el entorno de Container Apps de la suscripción es **Express**, que no permite referencias a Key Vault en los secretos (`ExpressKeyVaultSecretsNotSupported`). La API ahora lee Key Vault **ella misma** al arrancar (`backend/src/config/key-vault.ts`) con su identidad administrada; Terraform solo le pasa `KEY_VAULT_URL` y `AZURE_CLIENT_ID`.
 
 ---
 
