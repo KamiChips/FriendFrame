@@ -16,7 +16,7 @@ infra/
 | Servicio                           | Recurso                                                        | Archivo             | ¿Siempre encendido?                                                 |
 | ---------------------------------- | -------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------- |
 | **Frontend** (panel de moderación) | Static Web App (Free)                                          | `static_web_app.tf` | ✅ Sí (gratis)                                                      |
-| **Backend** (API)                  | App Service Plan B1 + Linux Web App (Node)                     | `app_service.tf`    | ⏸️ Apagado (`enable_api = false`): falta cuota de B1, ver sección 6 |
+| **Backend** (API) | Azure Container Apps (Consumption, escala a cero) | `container_app.tf` | ⏸️ Apagado hasta el primer encendido (`enable_api`), ver sección 6 |
 | **Base de datos**                  | PostgreSQL Flexible Server 17 (B1ms)                           | `database.tf`       | ✅ Encendido (`enable_database = true`)                             |
 | **Blob**                           | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf`        | ✅ Sí                                                               |
 | **Secretos**                       | Key Vault (RBAC)                                               | `key_vault.tf`      | ✅ Sí                                                               |
@@ -161,7 +161,7 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `variables.tf`        | Todas las variables (ver tabla abajo)                                                   |
 | `database.tf`         | Postgres, base de datos, configuraciones, reglas de firewall, contraseñas               |
 | `storage.tf`          | Storage Account, contenedores e inmutabilidad                                           |
-| `app_service.tf`      | Service Plan, Web App, identidad y `app_settings`                                       |
+| `container_app.tf`    | API en Container Apps: entorno, app, identidad y secretos de Key Vault                  |
 | `static_web_app.tf`   | El hosting del panel                                                                    |
 | `key_vault.tf`        | Key Vault y sus secretos                                                                |
 | `budget.tf`           | Presupuesto y alertas                                                                   |
@@ -176,7 +176,7 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `environment`     | `dev`         | Ambiente                                                           |
 | `location`        | `centralus`   | Región. Solo se permiten las de la política de la suscripción      |
 | `enable_database` | `true`        | **Interruptor** de Postgres y lo que depende de él (ver sección 6) |
-| `enable_api`      | `false`       | **Interruptor** del App Service de la API (ver sección 6)          |
+| `enable_api` | `false` | **Interruptor** de la API en Container Apps (ver sección 6) |
 | `allowed_ips`     | `{}`          | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`)      |
 | `node_version`    | `24-lts`      | Versión de Node de la API                                          |
 | `amount`          | `40`          | Presupuesto **mensual** en USD                                     |
@@ -186,12 +186,12 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 
 ## 6. Los interruptores `enable_database` y `enable_api`
 
-App Service (~13 USD/mes) y Postgres (~17 USD/mes) **cobran por hora**, aunque nadie los use. El crédito de Azure for Students es de **100 USD al año**: con todo encendido alcanza para unos 3 meses. Por eso cada uno tiene su interruptor:
+Postgres (~17 USD/mes) **cobra por hora**, aunque nadie lo use. La API en Container Apps (plan Consumption, `min_replicas = 0`) se apaga sola sin tráfico y cabe en la capa gratuita. El crédito de Azure for Students es de **100 USD al año**. Cada uno tiene su interruptor:
 
 | Variable          | Default | Controla                                                                                                                  |
 | ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `enable_database` | `true`  | Postgres, la base `friendframe`, sus configuraciones, el firewall `devs`, el secreto `database-url` y el output `db_host` |
-| `enable_api`      | `false` | Service Plan, Web App y el output `api_url`                                                                               |
+| `enable_api` | `false` | Entorno de Container Apps, la Container App de la API y el output `api_url` |
 
 El firewall `api` necesita **los dos** (las IPs salen de la API, la regla vive en Postgres). Una `validation` impide `enable_api = true` con `enable_database = false`, porque la API usa el secreto `database-url`.
 
@@ -204,14 +204,14 @@ El firewall `api` necesita **los dos** (las IPs salen de la API, la regla vive e
 
 ### Por qué la API está apagada
 
-La suscripción de estudiante tiene **cuota 0 para App Service B1**. Crear el Service Plan falla con `Operation cannot be completed without additional quota ... Current Limit (B1 App Service instances): 0`. Hay que pedir la cuota en el portal: [Quotas](https://aka.ms/azure-quota) → **App Service** → `Central US` → **B1** → solicitar **1**. Cuando la aprueben, se enciende la API (ver abajo).
+La suscripción de estudiante tiene **cuota 0 para App Service en cualquier SKU (B1 y F1) y en toda la suscripción**: la solicitud de cuota fue rechazada. Por eso la API corre en **Azure Container Apps**. La imagen la publica el workflow `.github/workflows/backend.yml` en `ghcr.io/kamichips/friendframe-api` (el paquete debe ser **público**, sin secretos adentro) y cada push a `main` que toque `backend/` la despliega.
 
 ### Encender la API (solo la primera vez)
 
 La regla de firewall `api` usa las IPs de salida de la Web App, que no existen hasta que la Web App se crea. Por eso el primer encendido va en **dos pasos**, desde una laptop, avisando al equipo y **sin cerrar la terminal hasta que termine**:
 
 ```powershell
-terraform apply -var-file="devs.tfvars" -var="enable_api=true" -target="azurerm_linux_web_app.main"
+terraform apply -var-file="devs.tfvars" -var="enable_api=true" -target="azurerm_container_app.api"
 ```
 
 Después, cambien el default de `enable_api` a `true` en un PR; ese PR aplica el resto (las reglas de firewall de la API). Desde ahí, todo vuelve al flujo normal.
@@ -219,6 +219,7 @@ Después, cambien el default de `enable_api` a `true` en un PR; ese PR aplica el
 ### Historial
 
 - **2026-11-28:** se intentó encender todo con un solo interruptor. El apply se interrumpió: Postgres quedó creado fuera del state y el lock quedó puesto. Se resolvió con `terraform force-unlock` y un bloque `import`. Después, el Service Plan falló por la cuota 0 de B1, y se separó el interruptor en `enable_database` (encendido) y `enable_api` (apagado).
+- **2026-11-29:** la cuota de App Service fue rechazada (B1 y F1 = 0 en toda la suscripción). La API se movió a Azure Container Apps: `app_service.tf` → `container_app.tf`, imagen en GHCR, despliegue con `backend.yml`.
 
 ---
 
@@ -326,6 +327,6 @@ La parte de Key Vault solo funciona **después** de que el CI creó el Key Vault
 ## Pendientes
 
 - [x] Separar `enable_compute` en `enable_api` y `enable_database`.
-- [ ] Cuota de App Service B1 aprobada → encender `enable_api`.
+- [x] Cuota de App Service rechazada → API migrada a Container Apps.
 - [x] Script SQL para crear `app_user` (permisos mínimos) en Postgres.
 - [ ] Workflows de despliegue de la API y del panel.

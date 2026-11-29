@@ -90,7 +90,7 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "devs" {
 resource "azurerm_postgresql_flexible_server_firewall_rule" "api" {
   # Interruptor con for_each: set vacío = 0 reglas
   # Necesita las dos: las IPs salen de la API y la regla vive en Postgres
-  for_each         = var.enable_api && var.enable_database ? toset(azurerm_linux_web_app.main[0].possible_outbound_ip_address_list) : toset([])
+  for_each         = var.enable_api && var.enable_database ? toset(azurerm_container_app.api[0].outbound_ip_addresses) : toset([])
   name             = "api-${replace(each.value, ".", "-")}"
   server_id        = azurerm_postgresql_flexible_server.main[0].id
   start_ip_address = each.value
