@@ -99,7 +99,7 @@ export async function resolveTarget({
         }
 
         default: {
-            const invalidType: never = contentType;
+            const _invalidType: never = contentType;
             throw new HttpError(400, "INVALID_CONTENT_TYPE");
         }
     }
