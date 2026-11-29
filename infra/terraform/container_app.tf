@@ -31,21 +31,10 @@ resource "azurerm_container_app" "api" {
     identity_ids = [data.azurerm_user_assigned_identity.api.id]
   }
 
-  secret {
-    name                = "database-url"
-    key_vault_secret_id = azurerm_key_vault_secret.database_url[0].versionless_id
-    identity            = data.azurerm_user_assigned_identity.api.id
-  }
-  secret {
-    name                = "blob-connection-string"
-    key_vault_secret_id = azurerm_key_vault_secret.blob_connection_string.versionless_id
-    identity            = data.azurerm_user_assigned_identity.api.id
-  }
-  secret {
-    name                = "jwt-secret"
-    key_vault_secret_id = azurerm_key_vault_secret.jwt_secret.versionless_id
-    identity            = data.azurerm_user_assigned_identity.api.id
-  }
+  # Secretos: el entorno de esta suscripcion es "Express", que NO permite
+  # referencias a Key Vault en la configuracion (ExpressKeyVaultSecretsNotSupported).
+  # La API los lee ella misma al arrancar (backend/src/config/key-vault.ts) con la
+  # identidad de arriba (rol Key Vault Secrets User). Ningun valor queda aqui.
 
   ingress {
     external_enabled = true
@@ -80,19 +69,18 @@ resource "azurerm_container_app" "api" {
         value = "https://${azurerm_static_web_app.main.default_host_name}"
       }
       env {
-        name        = "DATABASE_URL"
-        secret_name = "database-url"
+        name  = "KEY_VAULT_URL"
+        value = azurerm_key_vault.main.vault_uri
       }
       env {
-        name        = "BLOB_CONNECTION_STRING"
-        secret_name = "blob-connection-string"
-      }
-      env {
-        name        = "JWT_SECRET"
-        secret_name = "jwt-secret"
+        name  = "AZURE_CLIENT_ID" # cual identidad usar para leer Key Vault
+        value = data.azurerm_user_assigned_identity.api.client_id
       }
     }
   }
+
+  # La API lee database-url al arrancar: el secreto debe existir antes que la app.
+  depends_on = [azurerm_key_vault_secret.database_url]
 
   lifecycle {
     ignore_changes = [template[0].container[0].image]
