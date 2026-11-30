@@ -47,6 +47,7 @@ El proyecto se está extendiendo con un **panel de moderación** (frontend web +
 
 ### Infraestructura (`infra/`)
 
+<<<<<<< HEAD
 | Servicio de Azure             | Uso                                                        |
 | ----------------------------- | ---------------------------------------------------------- |
 | Static Web App                | Hosting del panel de moderación                            |
@@ -55,6 +56,16 @@ El proyecto se está extendiendo con un **panel de moderación** (frontend web +
 | Storage Account (Blob)        | Multimedia y evidencia de moderación (inmutable)           |
 | Key Vault                     | Secretos de la API                                         |
 | Managed Identities + OIDC     | GitHub Actions y la API entran a Azure **sin contraseñas** |
+=======
+| Servicio de Azure | Uso |
+|---|---|
+| Static Web App | Hosting del panel de moderación |
+| Container Apps (Node 24, escala a cero) | API del panel |
+| PostgreSQL Flexible Server 17 | Base de datos del panel |
+| Storage Account (Blob) | Multimedia y evidencia de moderación (inmutable) |
+| Key Vault | Secretos de la API |
+| Managed Identities + OIDC | GitHub Actions y la API entran a Azure **sin contraseñas** |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 Todo se define con **Terraform** y se despliega desde **GitHub Actions**. Ver [infra/README.md](infra/README.md).
 

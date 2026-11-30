@@ -13,6 +13,7 @@ infra/
 
 ## 1. Qué hay en Azure
 
+<<<<<<< HEAD
 | Servicio                           | Recurso                                                        | Archivo             | ¿Siempre encendido?                 |
 | ---------------------------------- | -------------------------------------------------------------- | ------------------- | ----------------------------------- |
 | **Frontend** (panel de moderación) | Static Web App (Free)                                          | `static_web_app.tf` | ✅ Sí (gratis)                      |
@@ -21,6 +22,16 @@ infra/
 | **Blob**                           | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf`        | ✅ Sí                               |
 | **Secretos**                       | Key Vault (RBAC)                                               | `key_vault.tf`      | ✅ Sí                               |
 | **Costos**                         | Budget mensual con alertas por correo                          | `budget.tf`         | ✅ Sí                               |
+=======
+| Servicio                           | Recurso                                                        | Archivo             | ¿Siempre encendido?                                                |
+| ---------------------------------- | -------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------ |
+| **Frontend** (panel de moderación) | Static Web App (Free)                                          | `static_web_app.tf` | ✅ Sí (gratis)                                                     |
+| **Backend** (API) | Azure Container Apps (Express, escala a cero) | `container_app.tf` | ✅ Encendido (`enable_api = true`) |
+| **Base de datos**                  | PostgreSQL Flexible Server 17 (B1ms)                           | `database.tf`       | ✅ Encendido (`enable_database = true`)                            |
+| **Blob**                           | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf`        | ✅ Sí                                                              |
+| **Secretos**                       | Key Vault (RBAC)                                               | `key_vault.tf`      | ✅ Sí                                                              |
+| **Costos**                         | Budget mensual con alertas por correo                          | `budget.tf`         | ✅ Sí                                                              |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 Todo vive en el resource group **`rg-friendframe-dev`** (región `centralus`).
 
@@ -30,17 +41,17 @@ Todo vive en el resource group **`rg-friendframe-dev`** (región `centralus`).
 Navegador del moderador ──► Static Web App (panel)
                                  │ llama a la API (CORS)
                                  ▼
-                           Web App (API) ── identidad id-friendframe-api
-                                 │                 │ rol: Key Vault Secrets User
+                     Container App (API) ── identidad id-friendframe-api
+                                 │                 │ lee al arrancar (rol Key Vault Secrets User)
                                  │                 ▼
                                  │           Key Vault ── database-url, jwt-secret,
                                  │                         blob-connection-string,
                                  │                         db-admin-password
-                                 ├──► PostgreSQL (firewall: solo IPs de la API y del equipo)
+                                 ├──► PostgreSQL (firewall: servicios de Azure + IPs temporales del equipo)
                                  └──► Blob Storage (media pública por URL, evidencia privada)
 ```
 
-- La API **nunca** tiene contraseñas en su configuración: sus `app_settings` son referencias `@Microsoft.KeyVault(SecretUri=...)`.
+- La API **nunca** tiene contraseñas en su configuración: solo recibe `KEY_VAULT_URL` y `AZURE_CLIENT_ID`, y lee los secretos de Key Vault al arrancar con su identidad administrada.
 - Las contraseñas las genera Terraform (`random_password`); **nadie las escribe a mano**.
 - `moderation-evidence` tiene una política de **inmutabilidad**: lo que se sube no se puede borrar ni modificar durante el periodo configurado.
 
@@ -161,7 +172,11 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `variables.tf`        | Todas las variables (ver tabla abajo)                                                   |
 | `database.tf`         | Postgres, base de datos, configuraciones, reglas de firewall, contraseñas               |
 | `storage.tf`          | Storage Account, contenedores e inmutabilidad                                           |
+<<<<<<< HEAD
 | `app_service.tf`      | Service Plan, Web App, identidad y `app_settings`                                       |
+=======
+| `container_app.tf`    | API en Container Apps: entorno, app, identidad y secretos de Key Vault                  |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 | `static_web_app.tf`   | El hosting del panel                                                                    |
 | `key_vault.tf`        | Key Vault y sus secretos                                                                |
 | `budget.tf`           | Presupuesto y alertas                                                                   |
@@ -170,6 +185,7 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 
 ### Variables
 
+<<<<<<< HEAD
 | Variable         | Default       | Para qué                                                      |
 | ---------------- | ------------- | ------------------------------------------------------------- |
 | `prefix`         | `friendframe` | Prefijo de los nombres                                        |
@@ -180,31 +196,76 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `node_version`   | `24-lts`      | Versión de Node de la API                                     |
 | `amount`         | `40`          | Presupuesto **mensual** en USD                                |
 | `contact_emails` | `{}`          | Correos que reciben las alertas del budget                    |
+=======
+| Variable          | Default       | Para qué                                                           |
+| ----------------- | ------------- | ------------------------------------------------------------------ |
+| `prefix`          | `friendframe` | Prefijo de los nombres                                             |
+| `environment`     | `dev`         | Ambiente                                                           |
+| `location`        | `centralus`   | Región. Solo se permiten las de la política de la suscripción      |
+| `enable_database` | `true`        | **Interruptor** de Postgres y lo que depende de él (ver sección 6) |
+
+<<<<<<< HEAD
+| `enable_api` | `false` | **Interruptor** de la API en Container Apps (ver sección 6) |
+=======
+| `enable_api` | `false` | **Interruptor** de la API en Container Apps (ver sección 6) |
+
+> > > > > > > 8dda7656d86e898894b51ab487ea62680107cd9b
+> > > > > > > | `allowed_ips` | `{}` | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`) |
+> > > > > > > | `node_version` | `24-lts` | Versión de Node de la API |
+> > > > > > > | `amount` | `40` | Presupuesto **mensual** en USD |
+> > > > > > > | `contact_emails` | `{}` | Correos que reciben las alertas del budget |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 ---
 
-## 6. El interruptor `enable_compute`
+## 6. Los interruptores `enable_database` y `enable_api`
 
-App Service (~13 USD/mes) y Postgres (~17 USD/mes) **cobran por hora**, aunque nadie los use. El crédito de Azure for Students es de **100 USD al año**: con todo encendido alcanza para unos 3 meses.
+Postgres (~17 USD/mes) **cobra por hora**, aunque nadie lo use. La API en Container Apps (plan Consumption, `min_replicas = 0`) se apaga sola sin tráfico y cabe en la capa gratuita. El crédito de Azure for Students es de **100 USD al año**. Cada uno tiene su interruptor:
 
-Por eso están detrás de `enable_compute`:
+| Variable          | Default | Controla                                                                                                                  |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `enable_database` | `true`  | Postgres, la base `friendframe`, sus configuraciones, el firewall `devs`, el secreto `database-url` y el output `db_host` |
+| `enable_api` | `true` | Entorno de Container Apps, la Container App de la API y el output `api_url` |
 
+<<<<<<< HEAD
 | Valor             | Resultado                                           |
 | ----------------- | --------------------------------------------------- |
 | `false` (default) | No existen. **Si existían, Terraform los destruye** |
 | `true`            | Se crean                                            |
+=======
+La regla de firewall `AllowAzureServices` necesita **los dos** (es para la API y vive en Postgres). Una `validation` impide `enable_api = true` con `enable_database = false`, porque la API usa el secreto `database-url`.
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
-> ⚠️ "Apagar" en Terraform significa **destruir**, no pausar. Postgres tiene `prevent_destroy`: si ya tiene datos, poner `false` hace que el plan **falle** a propósito para no perderlos. Antes de que la base de datos guarde datos reales, hay que separar este interruptor en uno para la API y otro para la base de datos.
+| Valor   | Resultado                                                   |
+| ------- | ----------------------------------------------------------- |
+| `false` | El recurso no existe. **Si existía, Terraform lo destruye** |
+| `true`  | Se crea                                                     |
 
-### El primer encendido (solo la primera vez)
+> ⚠️ "Apagar" en Terraform significa **destruir**, no pausar. Postgres tiene `prevent_destroy`: si `enable_database` pasa a `false`, el plan **falla** a propósito para no perder datos.
 
-La regla de firewall de la API usa las IPs de salida de la Web App, que no existen hasta que la Web App se crea. Por eso el primer encendido va en **dos pasos**, desde una laptop y avisando al equipo:
+### Por qué Container Apps y no App Service
 
-```powershell
-terraform apply -var-file="devs.tfvars" -var="enable_compute=true" -target="azurerm_linux_web_app.main"
-```
+La suscripción de estudiante tiene **cuota 0 para App Service en cualquier SKU (B1 y F1) y en toda la suscripción**: la solicitud de cuota fue rechazada. Por eso la API corre en **Azure Container Apps**. La imagen la publica el workflow `.github/workflows/backend.yml` en `ghcr.io/kamichips/friendframe-api` (el paquete es **público**; no tiene secretos adentro) y cada push a `main` que toque `backend/` la despliega.
 
-Después, cambien el default de `enable_compute` a `true` en un PR. Desde ahí, todo vuelve al flujo normal.
+El entorno que Azure le da a esta suscripción es **Express**, con dos limitaciones:
+
+1. **No acepta referencias a Key Vault en los secretos.** La API lee Key Vault ella misma al arrancar (`backend/src/config/key-vault.ts`) con su identidad administrada.
+2. **No tiene IPs de salida fijas.** No se puede dar acceso a Postgres por IP. Se usa la regla `AllowAzureServices` (`0.0.0.0`), que permite conexiones **desde servicios de Azure**.
+
+> ⚠️ **Riesgo aceptado:** con `AllowAzureServices`, cualquier recurso de Azure (de cualquier cliente) puede **intentar** conectarse a Postgres. Lo mitigan: contraseña aleatoria de 32 caracteres que solo vive en Key Vault, TLS obligatorio (`require_secure_transport = ON`) y `app_user` con mínimo privilegio. Desde fuera de Azure (por ejemplo, una laptop) sigue bloqueado.
+
+Además, el entorno Express agrega valores propios (perfil `Consumption`, regla `http-scaler`...). `container_app.tf` los ignora con `lifecycle { ignore_changes }` para que no aparezcan como cambios en cada plan.
+
+### Encender la API desde cero
+
+Si la API se apaga y se vuelve a encender (o en un ambiente nuevo), basta con un PR que ponga `enable_api = true`. Ya no hace falta `-target`: la regla de firewall no depende de IPs desconocidas. Solo hay que asegurarse de que la imagen `ghcr.io/kamichips/friendframe-api:latest` exista antes.
+
+### Historial
+
+- **2026-11-28:** se intentó encender todo con un solo interruptor. El apply se interrumpió: Postgres quedó creado fuera del state y el lock quedó puesto. Se resolvió con `terraform force-unlock` y un bloque `import`. Después, el Service Plan falló por la cuota 0 de B1, y se separó el interruptor en `enable_database` (encendido) y `enable_api` (apagado).
+- **2026-11-29:** la cuota de App Service fue rechazada (B1 y F1 = 0 en toda la suscripción). La API se movió a Azure Container Apps: `app_service.tf` → `container_app.tf`, imagen en GHCR, despliegue con `backend.yml`.
+- **2026-11-29:** la API quedó encendida en Container Apps. Como el entorno Express no tiene IPs de salida fijas, el firewall por IP se reemplazó por `AllowAzureServices` (riesgo aceptado, ver arriba).
+- **2026-11-29:** el entorno de Container Apps de la suscripción es **Express**, que no permite referencias a Key Vault en los secretos (`ExpressKeyVaultSecretsNotSupported`). La API ahora lee Key Vault **ella misma** al arrancar (`backend/src/config/key-vault.ts`) con su identidad administrada; Terraform solo le pasa `KEY_VAULT_URL` y `AZURE_CLIENT_ID`.
 
 ---
 
@@ -216,12 +277,21 @@ Los secretos viven en el **Key Vault** (`kv-friendframe-dev...`). Para leer uno 
 az keyvault secret show --vault-name "<nombre del key vault>" --name "db-admin-password" --query value -o tsv
 ```
 
+<<<<<<< HEAD
 | Secreto                  | Lo usa                                               |
 | ------------------------ | ---------------------------------------------------- |
 | `database-url`           | La API (solo existe con `enable_compute = true`)     |
 | `jwt-secret`             | La API                                               |
 | `blob-connection-string` | La API                                               |
 | `db-admin-password`      | El equipo, para tareas de administración en Postgres |
+=======
+| Secreto                  | Lo usa                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `database-url`           | La API (solo existe con `enable_database = true`). Usa el usuario `app_user` |
+| `jwt-secret`             | La API                                                                       |
+| `blob-connection-string` | La API                                                                       |
+| `db-admin-password`      | El equipo, para tareas de administración en Postgres                         |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 - **Nunca** pegues un secreto en un chat, issue o PR.
 - El state de Terraform **también** contiene los secretos en texto plano. Por eso el state solo es accesible con RBAC y sin llaves compartidas.
@@ -240,10 +310,16 @@ Postgres solo acepta conexiones de IPs permitidas. Para una sesión temporal:
 
 ```powershell
 $ip = (Invoke-RestMethod https://api.ipify.org)
-az postgres flexible-server firewall-rule create --resource-group rg-friendframe-dev --name <servidor> --rule-name "temp-$env:USERNAME" --start-ip-address $ip --end-ip-address $ip
+az postgres flexible-server firewall-rule create --resource-group rg-friendframe-dev --server-name <servidor> --name "temp-$env:USERNAME" --start-ip-address $ip --end-ip-address $ip
 ```
 
-**Bórrala al terminar** (`az postgres flexible-server firewall-rule delete ...`). La conexión siempre debe usar `sslmode=require`.
+**Bórrala al terminar:**
+
+```powershell
+az postgres flexible-server firewall-rule delete --resource-group rg-friendframe-dev --server-name <servidor> --name "temp-$env:USERNAME" --yes
+```
+
+La conexión siempre debe usar `sslmode=require`. **No** uses `allowed_ips` en tu `devs.tfvars` para esto: el CI no tiene tu archivo y borraría la regla en el siguiente `apply`.
 
 ---
 
@@ -288,6 +364,7 @@ La parte de Key Vault solo funciona **después** de que el CI creó el Key Vault
 
 ## 11. Problemas comunes
 
+<<<<<<< HEAD
 | Error                                                          | Causa                                                       | Solución                                                                                                                    |
 | -------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `Error acquiring the state lock`                               | Alguien (o el CI) está corriendo Terraform                  | Espera. Si el lock se quedó atorado, revisa el `Who:` del mensaje y habla con esa persona antes de `terraform force-unlock` |
@@ -297,11 +374,25 @@ La parte de Key Vault solo funciona **después** de que el CI creó el Key Vault
 | `Invalid index` / `empty tuple`                                | Referencia `[0]` a un recurso apagado por `enable_compute`  | Ponle el mismo interruptor al recurso que lo usa                                                                            |
 | `Invalid for_each argument ... known only after apply`         | Primer encendido de la API                                  | Ver sección 6                                                                                                               |
 | `Instance cannot be destroyed`                                 | `prevent_destroy` en Postgres                               | Es una protección: no apagues la base de datos con datos                                                                    |
+=======
+| Error                                                          | Causa                                                                               | Solución                                                                                                                                                         |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Error acquiring the state lock`                               | Alguien (o el CI) está corriendo Terraform                                          | Espera. Si el lock se quedó atorado, revisa el `Who:` del mensaje y habla con esa persona antes de `terraform force-unlock`                                      |
+| `403` / `AuthorizationFailed` en el state o en Key Vault       | Te falta un rol de **data plane** (Contributor no alcanza)                          | Pide al Owner que te agregue al bootstrap                                                                                                                        |
+| `tenant ID was not specified` / `AzureCli Authorizer` en el CI | Una Variable de GitHub está vacía o mal nombrada                                    | Revisa el bloque `env:` del paso en el log                                                                                                                       |
+| `AADSTS700213`                                                 | El workflow corrió desde una rama en la que Azure no confía                         | Solo `main` y PRs están permitidos                                                                                                                               |
+| `Invalid index` / `empty tuple`                                | Referencia `[0]` a un recurso apagado por `enable_database` o `enable_api`          | Ponle el mismo interruptor al recurso que lo usa                                                                                                                 |
+| `Instance cannot be destroyed`                                 | `prevent_destroy` en Postgres                                                       | Es una protección: no apagues la base de datos con datos                                                                                                         |
+| `Operation cannot be completed without additional quota`       | La suscripción no tiene cuota para ese SKU (por ejemplo, B1 = 0)                    | Pide la cuota en el portal (Quotas). El `plan` no lo detecta: solo falla en el `apply`                                                                           |
+| `A resource with the ID ... already exists`                    | El recurso existe en Azure pero no en el state (por ejemplo, un apply interrumpido) | Impórtalo con un bloque `import { to = ..., id = "..." }` y haz plan/apply. Después borra el bloque                                                              |
+| Un apply se cortó a la mitad                                   | Se cerró la terminal o la sesión                                                    | 1) `terraform plan` para ver el lock; 2) confirma con `Who` y `Created` (en UTC) que es tuyo; 3) `terraform force-unlock <ID>`; 4) importa lo que quedó huérfano |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 ---
 
 ## Pendientes
 
-- [ ] Separar `enable_compute` en `enable_api` y `enable_database`.
-- [ ] Script SQL para crear `app_user` (permisos mínimos) al encender Postgres.
+- [x] Separar `enable_compute` en `enable_api` y `enable_database`.
+- [x] Cuota de App Service rechazada → API migrada a Container Apps.
+- [x] Script SQL para crear `app_user` (permisos mínimos) en Postgres.
 - [ ] Workflows de despliegue de la API y del panel.

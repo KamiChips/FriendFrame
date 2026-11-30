@@ -52,7 +52,7 @@ export default function CommentsModal({
     const [newComment, setNewComment] = useState(''); // Almacena el texto que el usuario está escribiendo
     const insets = useSafeAreaInsets(); // Obtenemos los márgenes seguros nativos del dispositivo
     const inputRef = useRef<ComponentRef<typeof TextInput>>(null); // Referencia directa a la caja de texto (para forzar el teclado)
-    const { comments, load, post } = useComments(target);
+    const { comments, currentUserId, load, post } = useComments(target);
     const [replyingTo, setReplyingTo] = useState<{
         commentId: string;
         authorName: string;
@@ -92,6 +92,7 @@ export default function CommentsModal({
             likesCount: c.likes_count,
             timeAgo: timeAgo(c.created_at),
             isLiked: c.liked_by_me,
+            isOwn: c.author.user_id === currentUserId,
             replies: c.replies?.map((r) => ({
                 id: r.comment_id,
                 authorName: r.author.full_name,
@@ -100,6 +101,7 @@ export default function CommentsModal({
                 likesCount: r.likes_count,
                 timeAgo: timeAgo(r.created_at),
                 isLiked: r.liked_by_me,
+                isOwn: r.author.user_id === currentUserId,
             })),
         };
     }

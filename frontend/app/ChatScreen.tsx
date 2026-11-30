@@ -16,7 +16,7 @@ import {
     ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import '../../global.css';
+import '../global.css';
 import { useAuth } from '@/context/AuthContext';
 import { useLocalSearchParams } from 'expo-router';
 import { Message } from '@/services/supabase/chat/chat.types';
@@ -193,6 +193,7 @@ const ChatScreen = () => {
                         {/* Mensajes */}
                         {messages.map((m) => (
                             <ChatMessage
+                                messageId={m.message_id}
                                 key={m.message_id}
                                 message={m.content}
                                 time={new Date(m.created_at).toLocaleTimeString(
