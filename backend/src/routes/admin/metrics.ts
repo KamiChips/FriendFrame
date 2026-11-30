@@ -38,7 +38,7 @@ async function getMetrics() {
 router.get("/admin/metrics", requireAdmin, async (_req: Request, res: Response) => {
     try {
         res.json(await getMetrics());
-    } catch (err) {
+    } catch {
         res.status(500).json({ error: "internal_error" });
     }
 });
