@@ -18,7 +18,7 @@ const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "23
 app.post(
     "/reports",
     async (
-        req: Request<{}, ReportResponse | { error: unknown }, unknown>, 
+        req: Request<Record<string, never>, ReportResponse | { error: unknown }, unknown>, 
         res: Response
     ) => {
         // Validate report 
