@@ -2,6 +2,7 @@ import express, { type Request, type Response, type NextFunction } from "express
 import { Report } from "../schemas/report-schema.js";
 import { withUser } from "../db/with-user.js";
 import { resolveTarget, HttpError, type REPORT_TARGETS } from "../helpers/resolve-target.js";
+import { saveEvidence } from "../services/evidence.js";
 
 const app = express();
 app.use(express.json());
@@ -12,11 +13,6 @@ interface ReportResponse {
 }
 
 const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "23505";
-
-// TODO: change for the actual implementation once task [F2-03] is done
-async function saveEvidence(reporterId: string | undefined, evidence: unknown) {
-    return "";
-}
 
 // POST reports
 app.post(
@@ -35,8 +31,8 @@ app.post(
         if (!reporterId) return res.status(401).json({ error: "UNAUTHORIZED" });
 
         // Resolve target
-        const { reportId, status, evidence } = await withUser(reporterId, async (tx) => {
-            const { target } = await resolveTarget({
+        const { reportId, status } = await withUser(reporterId, async (tx) => {
+            await resolveTarget({
                 tx, 
                 userId: reporterId,
                 targetId: target_id,
@@ -44,13 +40,15 @@ app.post(
             });
 
             try {
-                const { rows } = await tx.query<{ id: string; status: string }>(
+                const { rows } = await tx.query<{ report_id: string; status: string }>(
                     `INSERT INTO reports (reporter_id, target_id, target_type, reason, details)
                         VALUES ($1, $2, $3, $4, $5)
-                        RETURNING id, status`,
+                        RETURNING report_id, status`,
                     [reporterId, target_id, target_type, reason, details ?? null]
                 );
-                return { reportId: rows[0]?.id, status: rows[0]?.status, evidence: target };
+                const row = rows[0];
+                if (!row) throw new Error("REPORT_INSERT_FAILED")
+                return { reportId: row.report_id, status: row.status };
             } catch (e) {
                 if (isUniqueViolation(e)) throw new HttpError(409, "ALREADY_REPORTED");
                 throw (e);
@@ -60,18 +58,21 @@ app.post(
         // Save evidence in blob
         let evidencePath: string;
         try {
-            evidencePath = await saveEvidence(reportId, evidence);
+            evidencePath = await saveEvidence(reporterId, reportId, {
+                contentType: target_type as REPORT_TARGETS,
+                targetId: target_id,
+            });
         } catch (err) { // Catch Blob failute & return 503.
             console.error("Blob upload failed", err);
             await withUser(reporterId, (tx) => 
-                tx.query("DELETE FROM reports WHERE id = $1 AND reporter_id = $2", [reportId, reporterId])
+                tx.query("DELETE FROM reports WHERE report_id = $1 AND reporter_id = $2", [reportId, reporterId])
             ).catch((e) => console.error("Cleanup failed, report left without evidence", reportId, e));
             return res.status(503).json({ error: "EVIDENCE_STORAGE_UNAVAILABLE" });
         }
 
         // Update evidence_path
         await withUser(reporterId, (tx) => 
-            tx.query("UPDATE reports SET evidence_path = $1 WHERE id = $2", [evidencePath, reportId])
+            tx.query("UPDATE reports SET evidence_path = $1 WHERE report_id = $2", [evidencePath, reportId])
         );
 
         // Return 201 { report_id, status }
