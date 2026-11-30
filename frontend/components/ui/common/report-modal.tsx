@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+    Keyboard,
+    ScrollView,
     ActivityIndicator,
     KeyboardAvoidingView,
     Modal,
@@ -91,152 +93,169 @@ function ReportForm({
     return (
         <Modal transparent animationType="fade" onRequestClose={handleClose}>
             <KeyboardAvoidingView
-                className="flex-1 justify-center bg-black/50 p-4"
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                className="flex-1 bg-black/50 p-4"
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
-                <View className="rounded-2xl bg-background-light p-4 dark:bg-background-semidark">
-                    {sent ? (
-                        <View
-                            accessibilityRole="alert"
-                            className="items-center py-8"
-                        >
-                            <Text className="mb-2 font-spartan-bold text-base text-background-dark dark:text-background-light">
-                                Thanks for your report
-                            </Text>
-                            <Text className="text-center font-spartan text-xs text-background-dark/60 dark:text-background-light/60">
-                                {"We'll review it as soon as possible."}
-                            </Text>
-                        </View>
-                    ) : (
-                        <>
-                            {/* Header */}
-                            <View className="flex-row items-center justify-between">
-                                <Text className="font-spartan-bold text-base text-background-dark dark:text-background-light">
-                                    Report {TARGET_LABELS[targetType]}
-                                </Text>
-                                <Pressable
-                                    onPress={handleClose}
-                                    hitSlop={12}
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Close"
-                                >
-                                    <Text className="font-spartan text-2xl leading-6 text-background-dark dark:text-background-light">
-                                        ×
-                                    </Text>
-                                </Pressable>
-                            </View>
-                            <Text className="mb-4 mt-1 font-spartan text-xs text-background-dark/60 dark:text-background-light/60">
-                                Select a reason. Your report is confidential.
-                            </Text>
-
-                            {/* Reasons */}
-                            <Text className="mb-2 font-spartan-bold text-xs text-background-dark dark:text-background-light">
-                                Why are you reporting this?
-                            </Text>
+                <ScrollView
+                    contentContainerStyle={{
+                        flexGrow: 1,
+                        justifyContent: 'center',
+                        padding: 16,
+                    }}
+                    keyboardShouldPersistTaps="handled"
+                    keyboardDismissMode={
+                        Platform.OS === 'ios' ? 'interactive' : 'on-drag'
+                    }
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View className="rounded-2xl bg-background-light p-4 dark:bg-background-semidark">
+                        {sent ? (
                             <View
-                                accessibilityRole="radiogroup"
-                                className="mb-4 gap-2"
+                                accessibilityRole="alert"
+                                className="items-center py-8"
                             >
-                                {REASONS.map((option) => {
-                                    const selected = reason === option.value;
-                                    return (
-                                        <Pressable
-                                            key={option.value}
-                                            onPress={() =>
-                                                setReason(option.value)
-                                            }
-                                            accessibilityRole="radio"
-                                            accessibilityState={{
-                                                checked: selected,
-                                            }}
-                                            className={
-                                                selected
-                                                    ? 'flex-row items-center gap-2.5 rounded-xl border border-primary-light p-3 dark:border-primary-dark'
-                                                    : 'flex-row items-center gap-2.5 rounded-xl border border-background-dark/15 p-3 dark:border-background-light/20'
-                                            }
-                                        >
-                                            <View
+                                <Text className="mb-2 font-spartan-bold text-base text-background-dark dark:text-background-light">
+                                    Thanks for your report
+                                </Text>
+                                <Text className="text-center font-spartan text-xs text-background-dark/60 dark:text-background-light/60">
+                                    {"We'll review it as soon as possible."}
+                                </Text>
+                            </View>
+                        ) : (
+                            <>
+                                {/* Header */}
+                                <View className="flex-row items-center justify-between">
+                                    <Text className="font-spartan-bold text-base text-background-dark dark:text-background-light">
+                                        Report {TARGET_LABELS[targetType]}
+                                    </Text>
+                                    <Pressable
+                                        onPress={handleClose}
+                                        hitSlop={12}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Close"
+                                    >
+                                        <Text className="font-spartan text-2xl leading-6 text-background-dark dark:text-background-light">
+                                            ×
+                                        </Text>
+                                    </Pressable>
+                                </View>
+                                <Text className="mb-4 mt-1 font-spartan text-xs text-background-dark/60 dark:text-background-light/60">
+                                    Select a reason. Your report is
+                                    confidential.
+                                </Text>
+
+                                {/* Reasons */}
+                                <Text className="mb-2 font-spartan-bold text-xs text-background-dark dark:text-background-light">
+                                    Why are you reporting this?
+                                </Text>
+                                <View
+                                    accessibilityRole="radiogroup"
+                                    className="mb-4 gap-2"
+                                >
+                                    {REASONS.map((option) => {
+                                        const selected =
+                                            reason === option.value;
+                                        return (
+                                            <Pressable
+                                                key={option.value}
+                                                onPress={() =>
+                                                    setReason(option.value)
+                                                }
+                                                accessibilityRole="radio"
+                                                accessibilityState={{
+                                                    checked: selected,
+                                                }}
                                                 className={
                                                     selected
-                                                        ? 'h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-primary-light dark:border-primary-dark'
-                                                        : 'h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-background-dark/40 dark:border-background-light/40'
+                                                        ? 'flex-row items-center gap-2.5 rounded-xl border border-primary-light p-3 dark:border-primary-dark'
+                                                        : 'flex-row items-center gap-2.5 rounded-xl border border-background-dark/15 p-3 dark:border-background-light/20'
                                                 }
                                             >
-                                                {selected && (
-                                                    <View className="h-2 w-2 rounded-full bg-primary-light dark:bg-primary-dark" />
-                                                )}
-                                            </View>
-                                            <Text className="font-spartan text-[13px] text-background-dark dark:text-background-light">
-                                                {option.label}
-                                            </Text>
-                                        </Pressable>
-                                    );
-                                })}
-                            </View>
-
-                            {/* Details */}
-                            <Text className="mb-2 font-spartan-bold text-xs text-background-dark dark:text-background-light">
-                                Additional details (optional)
-                            </Text>
-                            <TextInput
-                                value={details}
-                                onChangeText={setDetails}
-                                placeholder="Tell us what happened..."
-                                placeholderTextColor={PLACEHOLDER[scheme]}
-                                multiline
-                                maxLength={500}
-                                textAlignVertical="top"
-                                className="min-h-[90px] rounded-xl border border-background-dark/10 bg-background-gray p-3 font-spartan text-[13px] text-background-dark dark:border-background-light/20 dark:bg-background-dark dark:text-background-light"
-                            />
-                            <Text className="mb-3 self-end font-spartan text-xs text-background-dark/60 dark:text-background-light/60">
-                                {details.length}/500
-                            </Text>
-
-                            {error && (
-                                <Text
-                                    accessibilityRole="alert"
-                                    className="mb-3 font-spartan text-xs text-red-600 dark:text-red-400"
-                                >
-                                    {error}
-                                </Text>
-                            )}
-
-                            {/* Submit */}
-                            <Pressable
-                                onPress={handleSubmit}
-                                disabled={!canSubmit}
-                                accessibilityRole="button"
-                                accessibilityState={{ disabled: !canSubmit }}
-                                className={
-                                    canSubmit ? 'opacity-100' : 'opacity-50'
-                                }
-                            >
-                                <View className="h-11 overflow-hidden rounded-xl">
-                                    <LinearGradient
-                                        colors={GRADIENTS[scheme]}
-                                        start={{ x: 0, y: 0.5 }}
-                                        end={{ x: 1, y: 0.5 }}
-                                        style={{
-                                            flex: 1,
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                        }}
-                                    >
-                                        {isSubmitting ? (
-                                            <ActivityIndicator
-                                                color={SPINNER[scheme]}
-                                            />
-                                        ) : (
-                                            <Text className="font-spartan-bold text-[13px] text-background-dark dark:text-background-light">
-                                                Submit report
-                                            </Text>
-                                        )}
-                                    </LinearGradient>
+                                                <View
+                                                    className={
+                                                        selected
+                                                            ? 'h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-primary-light dark:border-primary-dark'
+                                                            : 'h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-background-dark/40 dark:border-background-light/40'
+                                                    }
+                                                >
+                                                    {selected && (
+                                                        <View className="h-2 w-2 rounded-full bg-primary-light dark:bg-primary-dark" />
+                                                    )}
+                                                </View>
+                                                <Text className="font-spartan text-[13px] text-background-dark dark:text-background-light">
+                                                    {option.label}
+                                                </Text>
+                                            </Pressable>
+                                        );
+                                    })}
                                 </View>
-                            </Pressable>
-                        </>
-                    )}
-                </View>
+
+                                {/* Details */}
+                                <Text className="mb-2 font-spartan-bold text-xs text-background-dark dark:text-background-light">
+                                    Additional details (optional)
+                                </Text>
+                                <TextInput
+                                    value={details}
+                                    onChangeText={setDetails}
+                                    placeholder="Tell us what happened..."
+                                    placeholderTextColor={PLACEHOLDER[scheme]}
+                                    multiline
+                                    maxLength={500}
+                                    textAlignVertical="top"
+                                    className="min-h-[90px] rounded-xl border border-background-dark/10 bg-background-gray p-3 font-spartan text-[13px] text-background-dark dark:border-background-light/20 dark:bg-background-dark dark:text-background-light"
+                                />
+                                <Text className="mb-3 self-end font-spartan text-xs text-background-dark/60 dark:text-background-light/60">
+                                    {details.length}/500
+                                </Text>
+
+                                {error && (
+                                    <Text
+                                        accessibilityRole="alert"
+                                        className="mb-3 font-spartan text-xs text-red-600 dark:text-red-400"
+                                    >
+                                        {error}
+                                    </Text>
+                                )}
+
+                                {/* Submit */}
+                                <Pressable
+                                    onPress={handleSubmit}
+                                    disabled={!canSubmit}
+                                    accessibilityRole="button"
+                                    accessibilityState={{
+                                        disabled: !canSubmit,
+                                    }}
+                                    className={
+                                        canSubmit ? 'opacity-100' : 'opacity-50'
+                                    }
+                                >
+                                    <View className="h-11 overflow-hidden rounded-xl">
+                                        <LinearGradient
+                                            colors={GRADIENTS[scheme]}
+                                            start={{ x: 0, y: 0.5 }}
+                                            end={{ x: 1, y: 0.5 }}
+                                            style={{
+                                                flex: 1,
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                            }}
+                                        >
+                                            {isSubmitting ? (
+                                                <ActivityIndicator
+                                                    color={SPINNER[scheme]}
+                                                />
+                                            ) : (
+                                                <Text className="font-spartan-bold text-[13px] text-background-dark dark:text-background-light">
+                                                    Submit report
+                                                </Text>
+                                            )}
+                                        </LinearGradient>
+                                    </View>
+                                </Pressable>
+                            </>
+                        )}
+                    </View>
+                </ScrollView>
             </KeyboardAvoidingView>
         </Modal>
     );
