@@ -193,6 +193,7 @@ const ChatScreen = () => {
                         {/* Mensajes */}
                         {messages.map((m) => (
                             <ChatMessage
+                                messageId={m.message_id}
                                 key={m.message_id}
                                 message={m.content}
                                 time={new Date(m.created_at).toLocaleTimeString(

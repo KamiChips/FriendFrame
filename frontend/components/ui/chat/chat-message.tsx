@@ -31,11 +31,15 @@ const ChatMessage = ({
 
     const openMenu = () => {
         if (!canReport) return;
-        Alert.alert("Message", undefined, [
-            { text: "Report message", style: "destructive", onPress: () => setReporting(true) },
-            { text: "Cancel", style: "cancel" },
+        Alert.alert('Message', undefined, [
+            {
+                text: 'Report message',
+                style: 'destructive',
+                onPress: () => setReporting(true),
+            },
+            { text: 'Cancel', style: 'cancel' },
         ]);
-    }
+    };
 
     const messageContent = (
         <>
@@ -82,7 +86,7 @@ const ChatMessage = ({
                         size={32}
                         profilePic={profilePic}
                     />
-                    <Pressable 
+                    <Pressable
                         onLongPress={openMenu}
                         className="ml-2 bg-gray-100 dark:bg-gray-800 p-3 rounded-2xl rounded-tl-lg flex-row border border-[#e6e6e6] dark:border-[#404b65]"
                     >

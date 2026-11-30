@@ -323,14 +323,18 @@ export default function ProfileScreen() {
                     )}
 
                     {!isOwnProfile && (
-                        <TouchableOpacity 
-                            className='mt-3 flex-row items-center justify-center py-2'
+                        <TouchableOpacity
+                            className="mt-3 flex-row items-center justify-center py-2"
                             onPress={() => setReportVisible(true)}
-                            accessibilityRole='button'
-                            accessibilityLabel='Report user'
+                            accessibilityRole="button"
+                            accessibilityLabel="Report user"
                         >
-                            <Ionicons name="flag-outline" size={16} color="#8A8A8E" />
-                            <Text className='ml-2 font-spartan text-sm text-gray-500 dark:text-gray-400'>
+                            <Ionicons
+                                name="flag-outline"
+                                size={16}
+                                color="#8A8A8E"
+                            />
+                            <Text className="ml-2 font-spartan text-sm text-gray-500 dark:text-gray-400">
                                 Report user
                             </Text>
                         </TouchableOpacity>
