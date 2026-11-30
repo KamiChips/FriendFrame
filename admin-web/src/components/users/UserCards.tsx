@@ -58,7 +58,7 @@ const userColumns: Column<UserAccount>[] = [
   {
     key: "activity",
     header: "Last activity",
-    render: (user) => <span className="text-muted-foreground text-sm">{user.lastActivity}</span>,
+    render: (user) => <span className="text-sm text-muted-foreground">{user.lastActivity}</span>,
   },
   {
     key: "actions",
@@ -68,7 +68,7 @@ const userColumns: Column<UserAccount>[] = [
       <Link
         to={`/users/${user.id}`}
         aria-label={`View ${user.handle}'s profile`}
-        className="text-link text-sm hover:underline"
+        className="text-sm text-link hover:underline"
       >
         View profile ↗
       </Link>
@@ -86,7 +86,7 @@ export function UsersTable({ users }: { users: UserAccount[] }) {
       rowHeight={68}
       density="comfortable"
       footer={
-        <p className="text-muted-foreground flex h-[50px] items-center px-[22px] text-[13px]">
+        <p className="flex h-[50px] items-center px-[22px] text-[13px] text-muted-foreground">
           No sensitive personal data is shown.
         </p>
       }
@@ -102,18 +102,18 @@ export function ProfileIdentityCard({ profile }: { profile: UserProfile }) {
     <Card className="flex-row items-center gap-[22px] p-6">
       <UserAvatar initials={profile.initials} imageUrl={profile.avatarUrl} size={82} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <h2 className="text-[27px] font-bold leading-8">{profile.name}</h2>
+        <h2 className="text-[27px] leading-8 font-bold">{profile.name}</h2>
         <p className="text-lg font-bold">{profile.handle}</p>
-        <p className="text-muted-foreground text-sm">Member since {profile.memberSince}</p>
+        <p className="text-sm text-muted-foreground">Member since {profile.memberSince}</p>
       </div>
       <div className="flex flex-col items-end gap-2">
         <AccountStatusChip status={profile.status} until={sanction?.until} />
         {sanction && (
           <>
-            <p className="text-muted-foreground text-[13px]">
+            <p className="text-[13px] text-muted-foreground">
               Applied by {sanction.appliedBy} · {sanction.appliedAt}
             </p>
-            <Link to={`/reports/${sanction.reportId}`} className="text-link text-[13px] hover:underline">
+            <Link to={`/reports/${sanction.reportId}`} className="text-[13px] text-link hover:underline">
               Report {sanction.reportCode} ↗
             </Link>
           </>
@@ -127,10 +127,10 @@ export function CounterCard({ counter }: { counter: ProfileCounter }) {
   return (
     <Card className="min-w-0 flex-1 gap-1.5 p-[18px]">
       <div className="flex items-center gap-3.5">
-        <span className="text-[32px] font-bold leading-[38px]">{counter.value}</span>
+        <span className="text-[32px] leading-[38px] font-bold">{counter.value}</span>
         <span className="text-lg">{counter.label}</span>
       </div>
-      <p className="text-muted-foreground text-[13px]">{counter.caption}</p>
+      <p className="text-[13px] text-muted-foreground">{counter.caption}</p>
     </Card>
   );
 }
@@ -140,15 +140,15 @@ export type ProfileTab = "timeline" | "hidden";
 function TimelineItem({ event }: { event: TimelineEvent }) {
   return (
     <li className="flex items-start gap-3.5">
-      <span className="bg-soft flex size-8 items-center justify-center rounded-full">
+      <span className="flex size-8 items-center justify-center rounded-full bg-soft">
         <Icon name={timelineIcons[event.kind]} size={17} className="text-brand" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between">
           <p className="text-base">{event.title}</p>
-          <p className="text-muted-foreground text-xs">{event.date}</p>
+          <p className="text-xs text-muted-foreground">{event.date}</p>
         </div>
-        <p className="text-muted-foreground text-[13px]">
+        <p className="text-[13px] text-muted-foreground">
           {[event.moderator, event.reportCode, event.note].filter(Boolean).join(" · ")}
         </p>
       </div>
@@ -168,7 +168,7 @@ function HiddenContentItem({
 }) {
   return (
     <li className="flex items-center gap-4 py-3">
-      <div className="bg-soft h-[78px] w-[112px] shrink-0 overflow-hidden rounded-xl">
+      <div className="h-[78px] w-[112px] shrink-0 overflow-hidden rounded-xl bg-soft">
         {item.mediaUrl && <img src={item.mediaUrl} alt="" className="size-full object-cover" />}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -176,8 +176,8 @@ function HiddenContentItem({
           {contentTypes[item.contentType].label} · {item.reportCode}
         </p>
         <p className="text-[15px]">Posted by {handle}</p>
-        <p className="text-muted-foreground text-sm">On {item.profileOwnerHandle}'s profile</p>
-        <p className="text-muted-foreground text-[13px]">Hidden · {item.hiddenAt}</p>
+        <p className="text-sm text-muted-foreground">On {item.profileOwnerHandle}'s profile</p>
+        <p className="text-[13px] text-muted-foreground">Hidden · {item.hiddenAt}</p>
       </div>
       <Button
         onClick={onRestore}
@@ -207,7 +207,7 @@ export function ProfileActivityCard({
   return (
     <Card className="gap-[18px] p-[22px]">
       <Tabs value={activeTab} onValueChange={(value) => onChangeTab(value as ProfileTab)}>
-        <TabsList className="border-line h-auto w-full justify-start gap-7 rounded-none border-b bg-transparent p-0">
+        <TabsList className="h-auto w-full justify-start gap-7 rounded-none border-b border-line bg-transparent p-0">
           <TabsTrigger value="timeline" className={trigger}>
             Timeline
           </TabsTrigger>
@@ -222,7 +222,7 @@ export function ProfileActivityCard({
             ))}
           </ul>
           {profile.timeline.length === 0 && (
-            <p className="text-muted-foreground text-sm">This account has no moderation events.</p>
+            <p className="text-sm text-muted-foreground">This account has no moderation events.</p>
           )}
         </TabsContent>
         <TabsContent value="hidden" className="pt-[6px]">
@@ -238,7 +238,7 @@ export function ProfileActivityCard({
               ))}
             </ul>
           ) : (
-            <p className="text-muted-foreground pt-3 text-sm">This account has no hidden content.</p>
+            <p className="pt-3 text-sm text-muted-foreground">This account has no hidden content.</p>
           )}
         </TabsContent>
       </Tabs>
@@ -252,12 +252,12 @@ export function RestoreGuidanceCard({ handle }: { handle: string }) {
     <Card className="gap-4 p-[22px]">
       <Icon name="info" size={24} className="text-brand" />
       <h2 className="text-xl font-bold">Before restoring</h2>
-      <p className="text-muted-foreground text-[15px] leading-[18px]">
+      <p className="text-[15px] leading-[18px] text-muted-foreground">
         The account will regain access to FriendFrame. Evidence and moderation history will be kept.
       </p>
-      <div className="bg-line h-px" />
+      <div className="h-px bg-line" />
       <p className="text-sm">Write a reason in the internal notes to leave context for the team.</p>
-      <Link to="/reports?status=all" className="text-link self-start text-sm hover:underline">
+      <Link to="/reports?status=all" className="self-start text-sm text-link hover:underline">
         View reports for {handle} ↗
       </Link>
     </Card>

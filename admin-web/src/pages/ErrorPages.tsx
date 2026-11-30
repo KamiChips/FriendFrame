@@ -52,7 +52,7 @@ export function RootErrorPage() {
   const error = useRouteError();
   console.error(error);
   return (
-    <div className="bg-canvas flex min-h-screen items-center justify-center">
+    <div className="flex min-h-screen items-center justify-center bg-canvas">
       <ErrorMessage kind="unexpected" onAction={() => window.location.reload()} />
     </div>
   );

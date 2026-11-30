@@ -105,7 +105,7 @@ export default function ReportsPage() {
             Assigned to me
           </Label>
         </div>
-        <button type="button" className="text-link text-sm hover:underline" onClick={() => setParams("")}>
+        <button type="button" className="text-sm text-link hover:underline" onClick={() => setParams("")}>
           Clear filters
         </button>
       </div>
@@ -116,12 +116,12 @@ export default function ReportsPage() {
         <div aria-label="Loading reports" className="flex flex-col gap-4">
           {Array.from({ length: SKELETON_ROWS }, (_, index) => (
             <div key={index} className="flex h-9 items-center gap-4">
-              <Skeleton className="bg-line size-9 rounded-full" />
+              <Skeleton className="size-9 rounded-full bg-line" />
               <div className="flex w-[200px] flex-col gap-2">
-                <Skeleton className="bg-line h-3 w-[170px]" />
-                <Skeleton className="bg-line h-2.5 w-[110px]" />
+                <Skeleton className="h-3 w-[170px] bg-line" />
+                <Skeleton className="h-2.5 w-[110px] bg-line" />
               </div>
-              <Skeleton className="bg-line h-6 w-[100px] rounded-full" />
+              <Skeleton className="h-6 w-[100px] rounded-full bg-line" />
             </div>
           ))}
         </div>

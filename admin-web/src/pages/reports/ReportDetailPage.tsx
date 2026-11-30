@@ -99,12 +99,12 @@ export default function ReportDetailPage() {
       <div className="flex h-8 items-center gap-3">
         <ReasonChip reason={report.reason} />
         <span className="text-[15px]">{contentLabel}</span>
-        <span className="text-muted-foreground text-sm">{report.reportedAt}</span>
+        <span className="text-sm text-muted-foreground">{report.reportedAt}</span>
         <StatusChip status={report.status} muted={isTakenByOther} />
         <span className="flex-1" />
         <span
           className={
-            report.assignee && !isTakenByOther ? "text-sm font-bold" : "text-muted-foreground text-sm"
+            report.assignee && !isTakenByOther ? "text-sm font-bold" : "text-sm text-muted-foreground"
           }
         >
           {report.assignee ? `Assigned to ${report.assignee}` : "Unassigned"}
@@ -134,7 +134,7 @@ export default function ReportDetailPage() {
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[678fr_430fr]">
           <div className="flex min-w-0 flex-col gap-4">
             {evidence}
-            <p className="text-muted-foreground flex items-center gap-2 p-3 text-[13px]">
+            <p className="flex items-center gap-2 p-3 text-[13px] text-muted-foreground">
               <Icon name="shield-check" size={18} />
               Revealing evidence is recorded in the audit log. The author isn't notified.
             </p>

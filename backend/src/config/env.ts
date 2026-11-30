@@ -8,9 +8,6 @@ const envSchema = z.object({
     DATABASE_URL: z.url(),
     BLOB_CONNECTION_STRING: z.string().min(1),
     JWT_SECRET: z.string().min(32),
-<<<<<<< HEAD
-    CORS_ORIGINS: z.string().min(1),
-=======
     CORS_ORIGINS: z
         .string()
         .min(1)
@@ -20,7 +17,6 @@ const envSchema = z.object({
                 .map((origin) => origin.trim().replace(/\/+$/, ''))
                 .filter(Boolean)
         ),
->>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 });
 
 const result = envSchema.safeParse(process.env);

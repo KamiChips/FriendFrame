@@ -39,21 +39,21 @@ export default function LoginPage() {
   });
 
   return (
-    <div className="bg-canvas relative flex min-h-screen flex-col items-center justify-center gap-7 p-4">
-      <div className="absolute right-10 top-8">
+    <div className="relative flex min-h-screen flex-col items-center justify-center gap-7 bg-canvas p-4">
+      <div className="absolute top-8 right-10">
         <ThemeToggle />
       </div>
 
       <Card className="w-[464px] max-w-full gap-7 rounded-3xl p-10">
         <div className="flex flex-col items-center gap-[9px] text-center">
           <BrandLogo size={40} />
-          <h1 className="text-[27px] font-bold leading-8">Moderation panel</h1>
+          <h1 className="text-[27px] leading-8 font-bold">Moderation panel</h1>
           {rejection ? (
-            <p role="alert" className="text-on-notice-soft text-base font-bold">
+            <p role="alert" className="text-base font-bold text-on-notice-soft">
               {rejection}
             </p>
           ) : (
-            <p className="text-muted-foreground text-base">A safe space starts with you.</p>
+            <p className="text-base text-muted-foreground">A safe space starts with you.</p>
           )}
         </div>
 
@@ -74,25 +74,25 @@ export default function LoginPage() {
             {...form.register("password")}
           />
           {/* todavia no hay flujo de recuperacion definido */}
-          <span className="text-link self-start text-sm">Forgot your password?</span>
+          <span className="self-start text-sm text-link">Forgot your password?</span>
           <Button
             type="submit"
             variant="default"
             // al pasar el cursor se eleva con sombra; sin movimiento si el sistema pide reducir animaciones
-            className="hover:shadow-action/35 w-full duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:ring-0 active:translate-y-0 active:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="w-full duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:ring-0 hover:shadow-action/35 active:translate-y-0 active:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             disabled={isSubmitting}
           >
             {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
         </form>
 
-        <p className="text-muted-foreground flex items-center justify-center gap-2 text-[13px]">
+        <p className="flex items-center justify-center gap-2 text-[13px] text-muted-foreground">
           <Icon name="shield-check" className="text-faint" />
           For the FriendFrame team only
         </p>
       </Card>
 
-      <p className="text-muted-foreground text-[13px]">FriendFrame · Moderation with context and empathy</p>
+      <p className="text-[13px] text-muted-foreground">FriendFrame · Moderation with context and empathy</p>
     </div>
   );
 }

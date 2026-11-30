@@ -45,7 +45,7 @@ export default function UsersPage() {
       <Card className="gap-3 p-[22px]">
         <h2 className="text-lg font-bold">Who are you looking for?</h2>
         <form role="search" onSubmit={onSubmit} className="flex items-center gap-5">
-          <label className="border-line bg-soft focus-within:border-brand flex h-[50px] min-w-0 flex-1 items-center gap-3 border-b-2 px-3.5">
+          <label className="flex h-[50px] min-w-0 flex-1 items-center gap-3 border-b-2 border-line bg-soft px-3.5 focus-within:border-brand">
             <Icon name="search" size={20} />
             <input
               type="search"
@@ -53,7 +53,7 @@ export default function UsersPage() {
               placeholder={PLACEHOLDER}
               value={text}
               onChange={(event) => setText(event.target.value)}
-              className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-lg outline-none"
+              className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted-foreground"
             />
           </label>
           <FilterSelect
@@ -80,7 +80,7 @@ export default function UsersPage() {
         <>
           <div className="flex items-start justify-between">
             <h2 className="text-xl font-bold">Results</h2>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               {countLabel(users.data.users.length, "account", "accounts")} · sorted by recent activity
             </p>
           </div>

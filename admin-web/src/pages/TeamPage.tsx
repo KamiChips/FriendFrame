@@ -86,7 +86,7 @@ function Team() {
       key: "joinedAt",
       header: "Joined",
       width: 140,
-      render: (member) => <span className="text-muted-foreground text-sm">{member.joinedAt}</span>,
+      render: (member) => <span className="text-sm text-muted-foreground">{member.joinedAt}</span>,
     },
     {
       key: "actions",
@@ -102,7 +102,7 @@ function Team() {
             Remove role
           </Button>
           {member.isCurrentUser && (
-            <span className="bg-soft rounded-md px-2 py-1 text-[11px]">You can't remove your own role</span>
+            <span className="rounded-md bg-soft px-2 py-1 text-[11px]">You can't remove your own role</span>
           )}
         </div>
       ),
@@ -133,8 +133,8 @@ function Team() {
               title={isSelected ? "Show all roles" : `Show only ${teamRoles[role].plural}`}
               onClick={() => toggleRole(role)}
               className={cn(
-                "focus-visible:ring-ring/50 rounded-full outline-none focus-visible:ring-[3px]",
-                isSelected && "ring-brand ring-offset-background ring-2 ring-offset-2",
+                "rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                isSelected && "ring-2 ring-brand ring-offset-2 ring-offset-background",
                 roleFilter && !isSelected && "opacity-55 hover:opacity-100",
               )}
             >
@@ -152,7 +152,7 @@ function Team() {
         })}
         <span className="flex-1" />
         <Icon name="shield-check" size={18} className="text-brand" />
-        <span className="text-muted-foreground text-sm">Only Admins can manage roles</span>
+        <span className="text-sm text-muted-foreground">Only Admins can manage roles</span>
       </div>
 
       {team.isPending ? (
@@ -166,7 +166,7 @@ function Team() {
           rowHeight={90}
           density="comfortable"
           footer={
-            <p className="text-muted-foreground flex h-[50px] items-center px-[22px] text-[13px]">
+            <p className="flex h-[50px] items-center px-[22px] text-[13px] text-muted-foreground">
               {roleFilter &&
                 `Showing ${visibleMembers.length} of ${countLabel(members.length, "member", "members")} · `}
               Last updated: {team.data?.lastUpdated}
@@ -182,7 +182,7 @@ function Team() {
               <Icon name={teamRoles[role].icon} size={20} className="text-brand" />
               {teamRoles[role].label}
             </h3>
-            <p className="text-muted-foreground text-base">{teamRoles[role].scope}</p>
+            <p className="text-base text-muted-foreground">{teamRoles[role].scope}</p>
           </Card>
         ))}
       </div>
@@ -216,7 +216,7 @@ function Team() {
           }}
         >
           <Chip label={teamRoles[removing.role].label} variant="accent" />
-          <p className="text-muted-foreground text-center text-base">
+          <p className="text-center text-base text-muted-foreground">
             {removing.handle} will lose access to the panel. Their FriendFrame account will stay active.
           </p>
         </ConfirmDialog>
@@ -293,7 +293,7 @@ function AddMemberDialog({
                   htmlFor={`role-${option}`}
                   className={cn(
                     "flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl text-[15px]",
-                    option === field.value ? "border-brand bg-brand-soft border-2" : "border-line border",
+                    option === field.value ? "border-2 border-brand bg-brand-soft" : "border border-line",
                   )}
                 >
                   <RadioGroupItem id={`role-${option}`} value={option} />

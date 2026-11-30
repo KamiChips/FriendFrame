@@ -19,7 +19,7 @@ export function AccountCell({ name, account }: { name: string; account: UserRef 
       <UserAvatar initials={account.initials} imageUrl={account.avatarUrl} size={40} />
       <span className="flex min-w-0 flex-col gap-1">
         <span className="text-[17px] leading-5">{name}</span>
-        <span className="text-sm font-bold leading-[17px]">{account.handle}</span>
+        <span className="text-sm leading-[17px] font-bold">{account.handle}</span>
       </span>
     </span>
   );
