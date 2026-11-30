@@ -10,12 +10,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import UserProfileHeader from '@/components/ui/UserProfileHeader';
+import UserProfileHeader from '@/components/ui/profile/user-profile-header';
 import '../../global.css';
-import { FloatingMenu } from '@/components/ui/FloatingMenu';
-import BlockUserWarning from '@/components/ui/BlockUserWarning';
-import ProfileTabs from '@/components/ui/ProfileTabs';
-import FeedCard from '@/components/ui/FeedCard';
+import { FloatingMenu } from '@/components/ui/posts/floating-menu';
+import BlockUserWarning from '@/components/ui/users/block-user-warning';
+import ProfileTabs from '@/components/ui/profile/profile-tabs';
+import FeedCard from '@/components/ui/posts/feed-card';
 import { useAuth } from '@/context/AuthContext';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { FullProfile } from '@/services/supabase/profile/types';
@@ -27,8 +27,10 @@ import {
     blockUser,
     unblockUser,
 } from '@/services/supabase/social/social.blocks';
-import { EditProfileModal } from '@/components/ui/EditProfileModal';
-import BlockedUserScreen from '@/components/ui/blocked-user-screen';
+import { EditProfileModal } from '@/components/ui/common/edit-profile-modal';
+import BlockedUserScreen from '@/components/ui/users/blocked-user-screen';
+import { Ionicons } from '@expo/vector-icons';
+import { ReportModal } from '@/components/ui/common/report-modal';
 
 type TabType = 'grid' | 'list';
 
@@ -48,6 +50,7 @@ export default function ProfileScreen() {
     const [actionLoading, setActionLoading] = useState(false);
     const [editModalVisable, setEditModalVisible] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [reportVisible, setReportVisible] = useState(false);
 
     const loadProfile = useCallback(async () => {
         if (!targetUserId || !currentUserId) return;
@@ -318,6 +321,24 @@ export default function ProfileScreen() {
                             </View>
                         </View>
                     )}
+
+                    {!isOwnProfile && (
+                        <TouchableOpacity
+                            className="mt-3 flex-row items-center justify-center py-2"
+                            onPress={() => setReportVisible(true)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Report user"
+                        >
+                            <Ionicons
+                                name="flag-outline"
+                                size={16}
+                                color="#8A8A8E"
+                            />
+                            <Text className="ml-2 font-spartan text-sm text-gray-500 dark:text-gray-400">
+                                Report user
+                            </Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
 
                 {/* TABS */}
@@ -513,6 +534,15 @@ export default function ProfileScreen() {
                 currentUsername={profile.username}
                 onSaved={handleProfileSaved}
             />
+
+            {!isOwnProfile && (
+                <ReportModal
+                    visible={reportVisible}
+                    targetId={profile.user_id}
+                    targetType="profile"
+                    onClose={() => setReportVisible(false)}
+                />
+            )}
         </SafeAreaView>
     );
 }

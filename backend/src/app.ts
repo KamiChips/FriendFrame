@@ -5,16 +5,21 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { errorHandler } from './middleware/errorHandler.js';
+import { healthRouter, type HealthChecks } from './routes/health.js';
 
 export interface AppConfig {
     nodeEnv?: 'development' | 'test' | 'production';
     corsOrigins?: string[];
+    health?: HealthChecks;
 }
+
+export type AppDeps = AppConfig;
 
 const LOCALHOST = /^http:\/\/localhost(:\d+)?$/;
 
 // Crea la app de Express SIN arrancar el servidor.
-// Separarlo de index.ts permite usar la app en los tests sin abrir un puerto.
+// Separarlo de index.ts permite usar la app en los tests sin abrir un puerto,
+// y recibir las dependencias (base, blob) permite probarla con dobles.
 export function createApp(
     config: AppConfig = {},
     registerRoutes?: (app: Express) => void
@@ -27,8 +32,6 @@ export function createApp(
 
     // No anunciar "X-Powered-By: Express": le da pistas a un atacante.
     app.disable('x-powered-by');
-
-    // Aquí se agregarán las rutas: /health (F0-11), /reports, /admin/...
 
     // Logs: solo id, método, ruta (sin query) y status. Nunca headers ni body.
     app.use(
@@ -81,7 +84,9 @@ export function createApp(
     // Máximo 100 KB de JSON por petición.
     app.use(express.json({ limit: '100kb' }));
 
-    // Aquí se agregarán las rutas: /health (F0-11), /reports, /admin/...
+    if (config.health) app.use('/health', healthRouter(config.health));
+
+    // Aquí se agregarán las rutas: /reports, /admin/...
     registerRoutes?.(app);
 
     // Siempre al final: las rutas nuevas van antes de esta línea.

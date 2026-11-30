@@ -27,10 +27,10 @@ variable "allowed_ips" {
   default     = {}
 }
 
-variable "node_version" {
+variable "api_image" {
   type        = string
-  default     = "24-lts"
-  description = "Node version for the web app"
+  default     = "ghcr.io/kamichips/friendframe-api:latest"
+  description = "Imagen con la que se CREA la Container App. Despues los despliegues los hace el CI (.github/workflows/backend.yml); Terraform ignora cambios de imagen"
 }
 
 variable "amount" {
@@ -45,8 +45,19 @@ variable "contact_emails" {
   description = "Contact email for azure budget notification"
 }
 
-variable "enable_compute" {
+variable "enable_database" {
   type        = bool
-  default     = false
-  description = "Crea (true) o destruye (false) App Service y Postgres, los recursos que cobran por hora. Mantener en false hasta que el backend tenga codigo que desplegar"
+  default     = true
+  description = "Crea (true) o destruye (false) Postgres y lo que depende de el (~17 USD/mes). OJO: Postgres tiene prevent_destroy; con datos, poner false hace fallar el plan a proposito"
+}
+
+variable "enable_api" {
+  type        = bool
+  default     = true
+  description = "Crea (true) o destruye (false) la API en Azure Container Apps (plan Consumption, escala a cero: ~0 USD/mes). La imagen ghcr.io/kamichips/friendframe-api debe existir antes de encenderla"
+
+  validation {
+    condition     = !var.enable_api || var.enable_database
+    error_message = "enable_api = true necesita enable_database = true: la API usa el secreto database-url, que solo existe con la base de datos encendida."
+  }
 }
