@@ -1,9 +1,12 @@
-import { View, Text } from 'react-native';
+import { useState } from 'react';
+import { View, Text, Pressable, Alert } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import '../../../global.css';
 import ProfileIcon from '../icons/profile-icon';
+import { ReportModal } from '../common/report-modal';
 
 interface ChatMessageProps {
+    messageId?: string;
     message: string;
     time: string;
     sender: string;
@@ -13,6 +16,7 @@ interface ChatMessageProps {
 }
 
 const ChatMessage = ({
+    messageId,
     message,
     time,
     sender,
@@ -21,6 +25,21 @@ const ChatMessage = ({
     profilePic,
 }: ChatMessageProps) => {
     const isMe = sender === 'me';
+
+    const [reporting, setReporting] = useState(false);
+    const canReport = !isMe && !!messageId;
+
+    const openMenu = () => {
+        if (!canReport) return;
+        Alert.alert('Message', undefined, [
+            {
+                text: 'Report message',
+                style: 'destructive',
+                onPress: () => setReporting(true),
+            },
+            { text: 'Cancel', style: 'cancel' },
+        ]);
+    };
 
     const messageContent = (
         <>
@@ -67,10 +86,23 @@ const ChatMessage = ({
                         size={32}
                         profilePic={profilePic}
                     />
-                    <View className="ml-2 bg-gray-100 dark:bg-gray-800 p-3 rounded-2xl rounded-tl-lg flex-row border border-[#e6e6e6] dark:border-[#404b65]">
+                    <Pressable
+                        onLongPress={openMenu}
+                        className="ml-2 bg-gray-100 dark:bg-gray-800 p-3 rounded-2xl rounded-tl-lg flex-row border border-[#e6e6e6] dark:border-[#404b65]"
+                    >
                         {messageContent}
-                    </View>
+                    </Pressable>
                 </View>
+            )}
+
+            {/* REPORT MODAL */}
+            {canReport && (
+                <ReportModal
+                    visible={reporting}
+                    targetId={messageId}
+                    targetType="message"
+                    onClose={() => setReporting(false)}
+                />
             )}
         </View>
     );

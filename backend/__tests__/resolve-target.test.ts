@@ -51,7 +51,8 @@ describe("resolveTarget", () => {
     });
 
     it("fails with 400 when trying to report self (profile)", async () => {
-        const tx = fakeTx([{ id: "yo" }]);
+        // users usa user_id como llave (no id), igual que el SELECT de resolveTarget
+        const tx = fakeTx([{ user_id: "yo" }]);
         await expect(
             resolveTarget({ ...base, tx, contentType: REPORT_TARGETS.profile })
         ).rejects.toMatchObject({ status: 400, code: "CANNOT_REPORT_SELF" });

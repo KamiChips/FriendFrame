@@ -17,7 +17,13 @@ export default tseslint.config(
             'no-console': 'warn',
             '@typescript-eslint/no-unused-vars': [
                 'error',
-                { argsIgnorePattern: '^_' },
+                {
+                    // _algo = sin usar a propósito (stubs, chequeos exhaustivos con never)
+                    argsIgnorePattern: '^_',
+                    varsIgnorePattern: '^_',
+                    // const { campo, ...resto } = obj para QUITAR un campo es válido
+                    ignoreRestSiblings: true,
+                },
             ],
         },
     },

@@ -1,6 +1,7 @@
-import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, Pressable, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { ReportModal } from '../common/report-modal';
 
 // 1. INTERFACES DE DATOS
 // Definen la estructura exacta que deben tener los comentarios y las respuestas.
@@ -14,6 +15,7 @@ export interface ReplyType {
     likesCount: number;
     timeAgo: string;
     isLiked?: boolean; // Opcional: Indica si el usuario le dio like a la respuesta
+    isOwn?: boolean; // Opcional: para evitar reportarse a si mismo
 }
 
 // Estructura para el comentario principal (padre)
@@ -26,6 +28,7 @@ export interface CommentType {
     timeAgo: string;
     isLiked?: boolean;
     replies?: ReplyType[]; // Opcional: Arreglo que contiene las respuestas hijas
+    isOwn?: boolean;
 }
 
 // Propiedades que recibe este componente desde el CommentsModal
@@ -39,6 +42,21 @@ interface CommentItemProps {
 // las dibuja justo debajo con un margen a la izquierda (anidadas).
 
 export default function CommentItem({ comment, onReply }: CommentItemProps) {
+    const [reportingId, setReportingId] = useState<string | null>(null);
+
+    // Menú al dejar presionado
+    const openMenu = (id: string, isOwn?: boolean) => {
+        if (isOwn) return;
+        Alert.alert('Comment', undefined, [
+            {
+                text: 'Report',
+                style: 'destructive',
+                onPress: () => setReportingId(id),
+            },
+            { text: 'Cancel', style: 'cancel' },
+        ]);
+    };
+
     return (
         <View className="mb-4">
             {/* 3. COMENTARIO PRINCIPAL (NIVEL 0) */}
@@ -56,14 +74,17 @@ export default function CommentItem({ comment, onReply }: CommentItemProps) {
                 <View className="ml-3 flex-1">
                     {/* BURBUJA DE TEXTO (Gris/Azul oscuro) */}
                     {/* rounded-tl-sm quita el borde redondeado superior izquierdo para dar efecto de burbuja de chat */}
-                    <View className="bg-gray-200 dark:bg-[#2A3654] rounded-2xl p-3 rounded-tl-sm">
+                    <Pressable
+                        onLongPress={() => openMenu(comment.id, comment.isOwn)}
+                        className="bg-gray-200 dark:bg-[#2A3654] rounded-2xl p-3 rounded-tl-sm"
+                    >
                         <Text className="font-spartan-bold text-sm text-black dark:text-white mb-1">
                             {comment.authorName}
                         </Text>
                         <Text className="font-spartan text-sm text-black dark:text-gray-200">
                             {comment.content}
                         </Text>
-                    </View>
+                    </Pressable>
 
                     {/* BARRA DE ACCIONES (Like, Responder, Tiempo) */}
                     <View className="flex-row items-center mt-2 ml-2">
@@ -97,6 +118,23 @@ export default function CommentItem({ comment, onReply }: CommentItemProps) {
                         <Text className="font-spartan text-xs text-gray-500 dark:text-gray-400">
                             {comment.timeAgo}
                         </Text>
+
+                        {/* BOTÓN REPORTAR */}
+                        {!comment.isOwn && (
+                            <TouchableOpacity
+                                className="ml-4"
+                                onPress={() => setReportingId(comment.id)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Report comment"
+                                hitSlop={8}
+                            >
+                                <Ionicons
+                                    name="flag-outline"
+                                    size={14}
+                                    color="#8A8A8E"
+                                />
+                            </TouchableOpacity>
+                        )}
                     </View>
                 </View>
             </View>
@@ -132,14 +170,19 @@ export default function CommentItem({ comment, onReply }: CommentItemProps) {
                             {/* CONTENEDOR DEL TEXTO Y BOTONES DE LA RESPUESTA */}
                             <View className="ml-2 flex-1">
                                 {/* BURBUJA DE TEXTO (Tonos naranjas/Azul más claro para diferenciar del principal) */}
-                                <View className="bg-orange-50 dark:bg-[#1E304D] border border-orange-200 dark:border-transparent rounded-2xl p-3 rounded-tl-sm">
+                                <Pressable
+                                    onLongPress={() =>
+                                        openMenu(reply.id, reply.isOwn)
+                                    }
+                                    className="bg-orange-50 dark:bg-[#1E304D] border border-orange-200 dark:border-transparent rounded-2xl p-3 rounded-tl-sm"
+                                >
                                     <Text className="font-spartan-bold text-sm text-black dark:text-white mb-1">
                                         {reply.authorName}
                                     </Text>
                                     <Text className="font-spartan text-sm text-black dark:text-gray-200">
                                         {reply.content}
                                     </Text>
-                                </View>
+                                </Pressable>
 
                                 {/* BARRA DE ACCIONES DE LA RESPUESTA (Like, Responder, Tiempo) */}
                                 <View className="flex-row items-center mt-2 ml-2">
@@ -179,12 +222,39 @@ export default function CommentItem({ comment, onReply }: CommentItemProps) {
                                     <Text className="font-spartan text-xs text-gray-500 dark:text-gray-400">
                                         {reply.timeAgo}
                                     </Text>
+
+                                    {/* BOTÓN REPORTAR */}
+                                    {!reply.isOwn && (
+                                        <TouchableOpacity
+                                            className="ml-4"
+                                            onPress={() =>
+                                                setReportingId(reply.id)
+                                            }
+                                            accessibilityRole="button"
+                                            accessibilityLabel="Report comment"
+                                            hitSlop={8}
+                                        >
+                                            <Ionicons
+                                                name="flag-outline"
+                                                size={12}
+                                                color="#8A8A8E"
+                                            />
+                                        </TouchableOpacity>
+                                    )}
                                 </View>
                             </View>
                         </View>
                     ))}
                 </View>
             )}
+
+            {/* Modal para reportes */}
+            <ReportModal
+                visible={reportingId !== null}
+                targetId={reportingId ?? ''}
+                targetType="comment"
+                onClose={() => setReportingId(null)}
+            />
         </View>
     );
 }
