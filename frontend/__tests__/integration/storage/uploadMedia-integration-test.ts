@@ -25,6 +25,18 @@ jest.mock('expo-image-picker', () => ({
 
 jest.mock('expo-file-system/legacy', () => ({
     getInfoAsync: jest.fn(),
+    EncodingType: { Base64: 'base64' },
+    // readFileHeader: primeros bytes en base64 según la extensión del uri
+    readAsStringAsync: jest.fn((uri: string) =>
+        Promise.resolve(
+            uri.endsWith('.mp4')
+                ? Buffer.from([
+                      0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f,
+                      0x6d, 0, 0, 0, 0,
+                  ]).toString('base64')
+                : '/9j/4AAQSkZJRgABAQEASABIAAD/'
+        )
+    ),
 }));
 
 jest.mock('expo-image-manipulator', () => ({

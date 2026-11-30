@@ -179,8 +179,10 @@ describe('getMimeType (integration)', () => {
         expect(getMimeType('photo.webp', 'image')).toBe('image/webp');
     });
 
-    it('returns image/gif for .gif', () => {
-        expect(getMimeType('photo.gif', 'image')).toBe('image/gif');
+    it('rejects .gif (not an allowed type)', () => {
+        expect(() => getMimeType('photo.gif', 'image')).toThrow(
+            'Image type not allowed.'
+        );
     });
 
     it('returns video/mp4 for .mp4', () => {

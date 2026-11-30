@@ -24,6 +24,10 @@ jest.mock('@/services/supabase/storage/storage.helpers', () => ({
     clampSize: jest.requireActual('@/services/supabase/storage/storage.helpers')
         .clampSize,
     getMimeType: jest.fn().mockReturnValue('image/jpeg'),
+    getExtension: jest.requireActual(
+        '@/services/supabase/storage/storage.helpers'
+    ).getExtension,
+    readFileHeader: jest.fn(),
     getFileSize: jest.fn(),
     resizeImage: jest.fn(),
     uriToArrayBuffer: jest.fn(),
@@ -41,6 +45,30 @@ const mockResizeImage = StorageHelpers.resizeImage as jest.Mock;
 const mockUriToArrayBuffer = StorageHelpers.uriToArrayBuffer as jest.Mock;
 const mockUploadToStorage = StorageHelpers.uploadToStorage as jest.Mock;
 const mockGetMimeType = StorageHelpers.getMimeType as jest.Mock;
+const mockReadFileHeader = StorageHelpers.readFileHeader as jest.Mock;
+
+// Primeros bytes de cada formato (lo que devolvería readFileHeader)
+const header = (...bytes: number[]) => {
+    const arr = new Uint8Array(16);
+    arr.set(bytes);
+    return arr.buffer;
+};
+const JPEG_HEADER = header(0xff, 0xd8, 0xff, 0xe0);
+const MP4_HEADER = header(
+    0,
+    0,
+    0,
+    0x18,
+    0x66,
+    0x74,
+    0x79,
+    0x70,
+    0x69,
+    0x73,
+    0x6f,
+    0x6d
+);
+const EXE_HEADER = header(0x4d, 0x5a);
 
 const userId = '550e8400-e29b-41d4-a716-446655440000';
 const mockAsset: ImagePicker.ImagePickerAsset = {
@@ -65,6 +93,7 @@ beforeEach(() => {
     mockUriToArrayBuffer.mockResolvedValue(new ArrayBuffer(8));
     mockUploadToStorage.mockResolvedValue('https://cdn.example.com/file.jpg');
     mockGetMimeType.mockReturnValue('image/jpeg');
+    mockReadFileHeader.mockResolvedValue(JPEG_HEADER);
     mockFrom.mockReturnValue({
         update: jest.fn().mockReturnValue({
             eq: jest.fn().mockResolvedValue({ error: null }),
@@ -103,6 +132,19 @@ describe('uploadProfilePic', () => {
 
         const result = await uploadProfilePic(userId);
         expect(result.error).toBe('No file selected.');
+    });
+
+    it('rejects an executable disguised as an image', async () => {
+        mockRequestPermissions.mockResolvedValue({ status: 'granted' });
+        mockLaunchLibrary.mockResolvedValue({
+            canceled: false,
+            assets: [mockAsset],
+        });
+        mockReadFileHeader.mockResolvedValue(EXE_HEADER);
+        const result = await uploadProfilePic(userId);
+        expect(result.error).toBe('Executable files are not allowed.');
+        expect(mockResizeImage).not.toHaveBeenCalled();
+        expect(mockUploadToStorage).not.toHaveBeenCalled();
     });
 
     it('returns error if file is too large', async () => {
@@ -164,8 +206,10 @@ describe('uploadPostImage', () => {
         const videoAsset = {
             ...mockAsset,
             uri: 'file://video.mp4',
+            fileName: 'video.mp4',
             type: 'video' as const,
         };
+        mockReadFileHeader.mockResolvedValue(MP4_HEADER);
         mockGetMimeType.mockReturnValue('video/mp4');
         const result = await uploadPostImage(userId, videoAsset);
         expect(result.error).toBeNull();
@@ -181,6 +225,47 @@ describe('uploadPostImage', () => {
         mockGetFileSize.mockResolvedValue(999 * 1024 * 1024);
         const result = await uploadPostImage(userId, videoAsset);
         expect(result.error).toContain('too large');
+    });
+
+    it('validates the original file, not the resized one', async () => {
+        await uploadPostImage(userId, mockAsset);
+        expect(mockReadFileHeader).toHaveBeenCalledWith(mockAsset.uri);
+    });
+
+    it('rejects an executable renamed to .jpg', async () => {
+        mockReadFileHeader.mockResolvedValue(EXE_HEADER);
+        const result = await uploadPostImage(userId, mockAsset);
+        expect(result).toEqual({
+            data: null,
+            error: 'Executable files are not allowed.',
+        });
+        expect(mockUploadToStorage).not.toHaveBeenCalled();
+    });
+
+    it('rejects when the content does not match the extension', async () => {
+        mockReadFileHeader.mockResolvedValue(MP4_HEADER);
+        const result = await uploadPostImage(userId, mockAsset);
+        expect(result.error).toBe(
+            'Invalid file format: the content does not match the extension.'
+        );
+        expect(mockUploadToStorage).not.toHaveBeenCalled();
+    });
+
+    it('rejects a forbidden extension', async () => {
+        const result = await uploadPostImage(userId, {
+            ...mockAsset,
+            fileName: 'virus.exe',
+        });
+        expect(result.error).toBe('Executable files are not allowed.');
+    });
+
+    it('falls back to the uri when fileName is null', async () => {
+        const result = await uploadPostImage(userId, {
+            ...mockAsset,
+            fileName: null,
+            uri: 'file://cache/IMG_01.JPG',
+        });
+        expect(result.error).toBeNull();
     });
 
     it('returns error if getMimeType throws', async () => {
