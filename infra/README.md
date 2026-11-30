@@ -13,6 +13,16 @@ infra/
 
 ## 1. Qué hay en Azure
 
+<<<<<<< HEAD
+| Servicio                           | Recurso                                                        | Archivo             | ¿Siempre encendido?                 |
+| ---------------------------------- | -------------------------------------------------------------- | ------------------- | ----------------------------------- |
+| **Frontend** (panel de moderación) | Static Web App (Free)                                          | `static_web_app.tf` | ✅ Sí (gratis)                      |
+| **Backend** (API)                  | App Service Plan B1 + Linux Web App (Node)                     | `app_service.tf`    | ⏸️ Solo con `enable_compute = true` |
+| **Base de datos**                  | PostgreSQL Flexible Server 17 (B1ms)                           | `database.tf`       | ⏸️ Solo con `enable_compute = true` |
+| **Blob**                           | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf`        | ✅ Sí                               |
+| **Secretos**                       | Key Vault (RBAC)                                               | `key_vault.tf`      | ✅ Sí                               |
+| **Costos**                         | Budget mensual con alertas por correo                          | `budget.tf`         | ✅ Sí                               |
+=======
 | Servicio                           | Recurso                                                        | Archivo             | ¿Siempre encendido?                                                |
 | ---------------------------------- | -------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------ |
 | **Frontend** (panel de moderación) | Static Web App (Free)                                          | `static_web_app.tf` | ✅ Sí (gratis)                                                     |
@@ -21,6 +31,7 @@ infra/
 | **Blob**                           | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf`        | ✅ Sí                                                              |
 | **Secretos**                       | Key Vault (RBAC)                                               | `key_vault.tf`      | ✅ Sí                                                              |
 | **Costos**                         | Budget mensual con alertas por correo                          | `budget.tf`         | ✅ Sí                                                              |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 Todo vive en el resource group **`rg-friendframe-dev`** (región `centralus`).
 
@@ -161,7 +172,11 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `variables.tf`        | Todas las variables (ver tabla abajo)                                                   |
 | `database.tf`         | Postgres, base de datos, configuraciones, reglas de firewall, contraseñas               |
 | `storage.tf`          | Storage Account, contenedores e inmutabilidad                                           |
+<<<<<<< HEAD
+| `app_service.tf`      | Service Plan, Web App, identidad y `app_settings`                                       |
+=======
 | `container_app.tf`    | API en Container Apps: entorno, app, identidad y secretos de Key Vault                  |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 | `static_web_app.tf`   | El hosting del panel                                                                    |
 | `key_vault.tf`        | Key Vault y sus secretos                                                                |
 | `budget.tf`           | Presupuesto y alertas                                                                   |
@@ -170,6 +185,18 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 
 ### Variables
 
+<<<<<<< HEAD
+| Variable         | Default       | Para qué                                                      |
+| ---------------- | ------------- | ------------------------------------------------------------- |
+| `prefix`         | `friendframe` | Prefijo de los nombres                                        |
+| `environment`    | `dev`         | Ambiente                                                      |
+| `location`       | `centralus`   | Región. Solo se permiten las de la política de la suscripción |
+| `enable_compute` | `false`       | **Interruptor** de App Service y Postgres (ver sección 6)     |
+| `allowed_ips`    | `{}`          | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`) |
+| `node_version`   | `24-lts`      | Versión de Node de la API                                     |
+| `amount`         | `40`          | Presupuesto **mensual** en USD                                |
+| `contact_emails` | `{}`          | Correos que reciben las alertas del budget                    |
+=======
 | Variable          | Default       | Para qué                                                           |
 | ----------------- | ------------- | ------------------------------------------------------------------ |
 | `prefix`          | `friendframe` | Prefijo de los nombres                                             |
@@ -187,6 +214,7 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 > > > > > > > | `node_version` | `24-lts` | Versión de Node de la API |
 > > > > > > > | `amount` | `40` | Presupuesto **mensual** en USD |
 > > > > > > > | `contact_emails` | `{}` | Correos que reciben las alertas del budget |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 ---
 
@@ -199,7 +227,14 @@ Postgres (~17 USD/mes) **cobra por hora**, aunque nadie lo use. La API en Contai
 | `enable_database` | `true`  | Postgres, la base `friendframe`, sus configuraciones, el firewall `devs`, el secreto `database-url` y el output `db_host` |
 | `enable_api` | `true` | Entorno de Container Apps, la Container App de la API y el output `api_url` |
 
+<<<<<<< HEAD
+| Valor             | Resultado                                           |
+| ----------------- | --------------------------------------------------- |
+| `false` (default) | No existen. **Si existían, Terraform los destruye** |
+| `true`            | Se crean                                            |
+=======
 La regla de firewall `AllowAzureServices` necesita **los dos** (es para la API y vive en Postgres). Una `validation` impide `enable_api = true` con `enable_database = false`, porque la API usa el secreto `database-url`.
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 | Valor   | Resultado                                                   |
 | ------- | ----------------------------------------------------------- |
@@ -242,12 +277,21 @@ Los secretos viven en el **Key Vault** (`kv-friendframe-dev...`). Para leer uno 
 az keyvault secret show --vault-name "<nombre del key vault>" --name "db-admin-password" --query value -o tsv
 ```
 
+<<<<<<< HEAD
+| Secreto                  | Lo usa                                               |
+| ------------------------ | ---------------------------------------------------- |
+| `database-url`           | La API (solo existe con `enable_compute = true`)     |
+| `jwt-secret`             | La API                                               |
+| `blob-connection-string` | La API                                               |
+| `db-admin-password`      | El equipo, para tareas de administración en Postgres |
+=======
 | Secreto                  | Lo usa                                                                       |
 | ------------------------ | ---------------------------------------------------------------------------- |
 | `database-url`           | La API (solo existe con `enable_database = true`). Usa el usuario `app_user` |
 | `jwt-secret`             | La API                                                                       |
 | `blob-connection-string` | La API                                                                       |
 | `db-admin-password`      | El equipo, para tareas de administración en Postgres                         |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 - **Nunca** pegues un secreto en un chat, issue o PR.
 - El state de Terraform **también** contiene los secretos en texto plano. Por eso el state solo es accesible con RBAC y sin llaves compartidas.
@@ -320,6 +364,17 @@ La parte de Key Vault solo funciona **después** de que el CI creó el Key Vault
 
 ## 11. Problemas comunes
 
+<<<<<<< HEAD
+| Error                                                          | Causa                                                       | Solución                                                                                                                    |
+| -------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Error acquiring the state lock`                               | Alguien (o el CI) está corriendo Terraform                  | Espera. Si el lock se quedó atorado, revisa el `Who:` del mensaje y habla con esa persona antes de `terraform force-unlock` |
+| `403` / `AuthorizationFailed` en el state o en Key Vault       | Te falta un rol de **data plane** (Contributor no alcanza)  | Pide al Owner que te agregue al bootstrap                                                                                   |
+| `tenant ID was not specified` / `AzureCli Authorizer` en el CI | Una Variable de GitHub está vacía o mal nombrada            | Revisa el bloque `env:` del paso en el log                                                                                  |
+| `AADSTS700213`                                                 | El workflow corrió desde una rama en la que Azure no confía | Solo `main` y PRs están permitidos                                                                                          |
+| `Invalid index` / `empty tuple`                                | Referencia `[0]` a un recurso apagado por `enable_compute`  | Ponle el mismo interruptor al recurso que lo usa                                                                            |
+| `Invalid for_each argument ... known only after apply`         | Primer encendido de la API                                  | Ver sección 6                                                                                                               |
+| `Instance cannot be destroyed`                                 | `prevent_destroy` en Postgres                               | Es una protección: no apagues la base de datos con datos                                                                    |
+=======
 | Error                                                          | Causa                                                                               | Solución                                                                                                                                                         |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Error acquiring the state lock`                               | Alguien (o el CI) está corriendo Terraform                                          | Espera. Si el lock se quedó atorado, revisa el `Who:` del mensaje y habla con esa persona antes de `terraform force-unlock`                                      |
@@ -331,6 +386,7 @@ La parte de Key Vault solo funciona **después** de que el CI creó el Key Vault
 | `Operation cannot be completed without additional quota`       | La suscripción no tiene cuota para ese SKU (por ejemplo, B1 = 0)                    | Pide la cuota en el portal (Quotas). El `plan` no lo detecta: solo falla en el `apply`                                                                           |
 | `A resource with the ID ... already exists`                    | El recurso existe en Azure pero no en el state (por ejemplo, un apply interrumpido) | Impórtalo con un bloque `import { to = ..., id = "..." }` y haz plan/apply. Después borra el bloque                                                              |
 | Un apply se cortó a la mitad                                   | Se cerró la terminal o la sesión                                                    | 1) `terraform plan` para ver el lock; 2) confirma con `Who` y `Created` (en UTC) que es tuyo; 3) `terraform force-unlock <ID>`; 4) importa lo que quedó huérfano |
+>>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
 
 ---
 

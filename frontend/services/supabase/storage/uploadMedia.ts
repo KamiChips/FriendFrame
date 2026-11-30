@@ -2,13 +2,16 @@ import { assertUUID } from '../helpers/validation';
 import {
     clampQuality,
     clampSize,
+    getExtension,
     getFileSize,
     getMimeType,
     parseError,
+    readFileHeader,
     resizeImage,
     uploadToStorage,
     uriToArrayBuffer,
 } from './storage.helpers';
+import { validateMimeType } from './mimeValidation';
 import {
     BucketName,
     BUCKETS,
@@ -20,6 +23,11 @@ import {
 } from './types.storage';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '@/lib/supabase/client';
+
+async function validateAssetFile(asset: ImagePicker.ImagePickerAsset) {
+    const header = await readFileHeader(asset.uri);
+    return validateMimeType(header, getExtension(asset.fileName ?? asset.uri));
+}
 
 export async function uploadProfilePic(
     userId: string,
@@ -51,6 +59,11 @@ export async function uploadProfilePic(
             return { data: null, error: 'No file selected.' };
 
         const asset = result.assets[0];
+
+        // Validar el archivo original: resizeImage siempre genera un JPEG nuevo.
+        const check = await validateAssetFile(asset);
+        if (!check.valid) return { data: null, error: check.error! };
+
         const resizedUri = await resizeImage(asset.uri, size, quality);
 
         const fileSize = await getFileSize(resizedUri);
@@ -99,6 +112,9 @@ export async function uploadPostImage(
 ): Promise<StorageResul<UploadResult>> {
     try {
         assertUUID(authorId, 'author ID');
+
+        const check = await validateAssetFile(asset);
+        if (!check.valid) return { data: null, error: check.error! };
 
         const isVideo = asset.type === 'video';
         const mediaType = isVideo ? 'video' : 'image';

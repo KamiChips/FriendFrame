@@ -56,6 +56,28 @@ export async function uriToArrayBuffer(uri: string): Promise<ArrayBuffer> {
     return response.arrayBuffer();
 }
 
+export async function readFileHeader(
+    uri: string,
+    length = 16
+): Promise<ArrayBuffer> {
+    const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: FileSystem.EncodingType.Base64,
+        position: 0,
+        length,
+    });
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes.buffer;
+}
+
+export function getExtension(nameOrUri: string): string {
+    const clean = nameOrUri.split(/[?#]/)[0];
+    const fileName = clean.substring(clean.lastIndexOf('/') + 1);
+    const dot = fileName.lastIndexOf('.');
+    return dot > 0 ? fileName.slice(dot + 1).toLowerCase() : '';
+}
+
 export async function getFileSize(uri: string): Promise<number> {
     const info = await FileSystem.getInfoAsync(uri);
 

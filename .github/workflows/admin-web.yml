@@ -66,19 +66,17 @@ jobs:
           path: admin-web/playwright-report
           retention-days: 7
 
-  # Push a main: despliega en la Azure Static Web App el MISMO build que probó "check"
   deploy:
     name: Desplegar en Azure Static Web App
     needs: [check, e2e]
-    # Solo desde main: Azure solo confía en tokens OIDC de main y de PRs
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # OIDC para entrar a Azure
+      id-token: write
     defaults:
       run:
-        working-directory: . # este job no hace checkout: no existe admin-web/
+        working-directory: .
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -92,9 +90,6 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      # La Static Web App pide un "deployment token". En lugar de guardarlo como
-      # secreto en GitHub (una contraseña de larga duración), se pide en cada
-      # despliegue con la identidad OIDC y se oculta de los logs.
       - name: Obtener token de despliegue
         run: |
           token=$(az staticwebapp secrets list -g "$RESOURCE_GROUP" -n "$STATIC_WEB_APP" --query properties.apiKey -o tsv)

@@ -43,6 +43,5 @@ export const ALLOWED_IMAGE_TYPES = new Set([
     'image/jpeg',
     'image/png',
     'image/webp',
-    'image/gif',
 ]);
 export const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/quicktime']);
