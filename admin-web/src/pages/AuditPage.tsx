@@ -21,7 +21,7 @@ const columns: Column<AuditEntry>[] = [
     header: "Date ↓",
     width: 110,
     render: (entry) => (
-      <span className="flex flex-col text-[13px] leading-4 text-muted-foreground">
+      <span className="text-muted-foreground flex flex-col text-[13px] leading-4">
         <span>{entry.date}</span>
         <span>{entry.year}</span>
       </span>
@@ -52,17 +52,17 @@ const columns: Column<AuditEntry>[] = [
     // no toda accion nace de un reporte, como otorgar un rol
     render: (entry) =>
       entry.report ? (
-        <Link to={`/reports/${entry.report.id}`} className="text-sm text-link hover:underline">
+        <Link to={`/reports/${entry.report.id}`} className="text-link text-sm hover:underline">
           {entry.report.code} ↗
         </Link>
       ) : (
-        <span className="text-sm text-link">—</span>
+        <span className="text-link text-sm">—</span>
       ),
   },
   {
     key: "notes",
     header: "Notes",
-    render: (entry) => <span className="text-sm whitespace-normal text-muted-foreground">{entry.notes}</span>,
+    render: (entry) => <span className="text-muted-foreground whitespace-normal text-sm">{entry.notes}</span>,
   },
 ];
 
@@ -109,16 +109,16 @@ function AuditLog() {
         />
         {/* el rango de fechas todavia no se puede elegir: se muestra el que cubre el registro */}
         {audit.data && (
-          <span className="flex h-11 items-center rounded-xl border border-line bg-surface px-3.5 text-[15px]">
+          <span className="border-line bg-surface flex h-11 items-center rounded-xl border px-3.5 text-[15px]">
             {audit.data.dateRangeLabel}
           </span>
         )}
-        <button type="button" className="text-sm text-link hover:underline" onClick={() => setParams("")}>
+        <button type="button" className="text-link text-sm hover:underline" onClick={() => setParams("")}>
           Clear filters
         </button>
         <span className="flex-1" />
         <Icon name="lock-keyhole" className="text-faint" />
-        <span className="text-[13px] text-muted-foreground">Read-only log</span>
+        <span className="text-muted-foreground text-[13px]">Read-only log</span>
       </div>
 
       {audit.isPending ? (
@@ -139,14 +139,14 @@ function AuditLog() {
           rowHeight={64}
           density="regular"
           footer={
-            <p className="flex h-[58px] items-center px-5 text-[13px] text-muted-foreground">
+            <p className="text-muted-foreground flex h-[58px] items-center px-5 text-[13px]">
               {audit.data.entries.length} of {audit.data.total} actions · Local time
             </p>
           }
         />
       )}
 
-      <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+      <p className="text-muted-foreground flex items-center gap-2 text-[13px]">
         <Icon name="shield-check" size={17} />
         The audit log records who acted, when and why. It doesn't include sensitive personal data.
       </p>

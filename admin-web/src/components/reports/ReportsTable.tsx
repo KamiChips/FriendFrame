@@ -28,7 +28,7 @@ const columns = (highCountFrom: number): Column<Report>[] => [
     key: "date",
     header: "Date ↓",
     width: 90,
-    render: (report) => <span className="text-[13px] text-muted-foreground">{report.timeAgo}</span>,
+    render: (report) => <span className="text-muted-foreground text-[13px]">{report.timeAgo}</span>,
   },
   {
     key: "type",
@@ -71,7 +71,7 @@ const columns = (highCountFrom: number): Column<Report>[] => [
       report.assignee ? (
         <span className="text-sm font-bold">{report.assignee}</span>
       ) : (
-        <span className="text-sm text-muted-foreground">Unassigned</span>
+        <span className="text-muted-foreground text-sm">Unassigned</span>
       ),
   },
 ];
@@ -95,7 +95,7 @@ export function ReportsTable({
         label: `Open report from ${report.user.handle}, ${report.timeAgo}`,
       })}
       footer={
-        <div className="flex h-14 items-center px-4 text-[13px] text-muted-foreground">
+        <div className="text-muted-foreground flex h-14 items-center px-4 text-[13px]">
           Showing {reports.length} of {totalReports} reports · {dateLabel}
         </div>
       }
@@ -109,7 +109,7 @@ export function QueueBanner({ message, onClick }: { message: string; onClick: ()
     <button
       type="button"
       onClick={onClick}
-      className="flex h-10 w-full items-center gap-2.5 rounded-[10px] bg-warn-soft px-4 text-left text-[15px] text-on-warn-soft"
+      className="bg-warn-soft text-on-warn-soft flex h-10 w-full items-center gap-2.5 rounded-[10px] px-4 text-left text-[15px]"
     >
       <span role="status" className="flex flex-1 items-center gap-2.5">
         <Icon name="refresh-cw" size={17} className="text-current" />

@@ -5,7 +5,7 @@ export function BrandLogo({ size, className }: { size: number; className?: strin
   return (
     <span
       className={cn(
-        "bg-gradient-to-r from-[#30C2D9] to-[#FF9B42] bg-clip-text font-brand text-transparent dark:from-[#AA3E14] dark:to-[#115A67]",
+        "font-brand bg-gradient-to-r from-[#30C2D9] to-[#FF9B42] bg-clip-text text-transparent dark:from-[#AA3E14] dark:to-[#115A67]",
         className,
       )}
       style={{ fontSize: size, lineHeight: 1.8 }}

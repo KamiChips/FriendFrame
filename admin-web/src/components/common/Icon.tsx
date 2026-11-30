@@ -102,7 +102,7 @@ export function Icon({ name, size = 16, className }: IconProps) {
       data-icon={name}
       width={size}
       height={size}
-      className={cn("shrink-0 text-muted-foreground", className)}
+      className={cn("text-muted-foreground shrink-0", className)}
     />
   );
 }

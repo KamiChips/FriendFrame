@@ -61,7 +61,7 @@ export function DataTable<Row>({
             {columns.map((column) => (
               <TableHead
                 key={column.key}
-                className={cn("font-normal text-muted-foreground", styles.cell, styles.header)}
+                className={cn("text-muted-foreground font-normal", styles.cell, styles.header)}
               >
                 {column.header}
               </TableHead>
@@ -90,7 +90,7 @@ export function DataTable<Row>({
                       <Link
                         to={link.to}
                         aria-label={link.label}
-                        className="absolute inset-0 z-10 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="focus-visible:ring-ring/50 absolute inset-0 z-10 outline-none focus-visible:ring-[3px]"
                       />
                     )}
                     {column.render(row)}

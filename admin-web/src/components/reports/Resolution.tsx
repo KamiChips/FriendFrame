@@ -60,8 +60,8 @@ export function ResolutionPanel({
   return (
     <Card className="gap-[15px] p-[22px]">
       <form noValidate onSubmit={submit} className="contents">
-        <h2 className="text-[21px] leading-[25px] font-bold">Resolve report</h2>
-        <p className="text-sm text-muted-foreground">Choose an action for {authorHandle}.</p>
+        <h2 className="text-[21px] font-bold leading-[25px]">Resolve report</h2>
+        <p className="text-muted-foreground text-sm">Choose an action for {authorHandle}.</p>
 
         <Controller
           control={form.control}
@@ -95,7 +95,7 @@ export function ResolutionPanel({
                       id={id}
                       value={option.key}
                       className={cn(
-                        "size-[18px] border-2 border-line",
+                        "border-line size-[18px] border-2",
                         option.isDestructive
                           ? "data-[state=checked]:border-danger [&_svg]:fill-danger"
                           : "data-[state=checked]:border-brand [&_svg]:fill-brand",
@@ -109,7 +109,7 @@ export function ResolutionPanel({
           )}
         />
 
-        <div className="h-px bg-line" />
+        <div className="bg-line h-px" />
 
         {action === "suspend" && (
           <fieldset className="flex flex-col gap-[15px]">
@@ -128,8 +128,8 @@ export function ResolutionPanel({
                     className={cn(
                       "h-[34px] min-w-0 flex-1 rounded-full text-sm",
                       isSelected
-                        ? "border-2 border-brand bg-brand-soft text-on-brand-soft"
-                        : "border border-line bg-soft",
+                        ? "border-brand bg-brand-soft text-on-brand-soft border-2"
+                        : "border-line bg-soft border",
                     )}
                   >
                     {countLabel(days, "day", "days")}
@@ -153,7 +153,7 @@ export function ResolutionPanel({
         />
 
         {notice && (
-          <p className="flex gap-2.5 rounded-[10px] bg-notice-soft p-3 text-sm text-on-notice-soft">
+          <p className="bg-notice-soft text-on-notice-soft flex gap-2.5 rounded-[10px] p-3 text-sm">
             <Icon name="info" size={18} className="text-current" />
             {notice}
           </p>
@@ -202,7 +202,7 @@ export function SuspensionDialog({
       onCancel={onCancel}
     >
       <Chip label={`Suspended until: ${until}`} variant="notice" />
-      {notice && <p className="text-center text-sm text-muted-foreground">{notice}.</p>}
+      {notice && <p className="text-muted-foreground text-center text-sm">{notice}.</p>}
     </ConfirmDialog>
   );
 }

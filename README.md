@@ -8,12 +8,12 @@ El proyecto se está extendiendo con un **panel de moderación** (frontend web +
 
 ## Estado del proyecto
 
-| Parte | Carpeta | Estado |
-|---|---|---|
-| App móvil | `frontend/` | ✅ En desarrollo activo (sobre Supabase) |
-| Infraestructura en Azure | `infra/` | ✅ Lista: frontend, backend, base de datos, blob y Key Vault en Terraform |
-| API del panel de moderación | `backend/` | 🚧 Por iniciar |
-| Panel de moderación (web) | `admin-web/` | 🚧 En desarrollo: Vite + React + TS con datos simulados ([README](admin-web/README.md)) |
+| Parte                       | Carpeta      | Estado                                                                                  |
+| --------------------------- | ------------ | --------------------------------------------------------------------------------------- |
+| App móvil                   | `frontend/`  | ✅ En desarrollo activo (sobre Supabase)                                                |
+| Infraestructura en Azure    | `infra/`     | ✅ Lista: frontend, backend, base de datos, blob y Key Vault en Terraform               |
+| API del panel de moderación | `backend/`   | 🚧 Por iniciar                                                                          |
+| Panel de moderación (web)   | `admin-web/` | 🚧 En desarrollo: Vite + React + TS con datos simulados ([README](admin-web/README.md)) |
 
 ---
 
@@ -21,40 +21,40 @@ El proyecto se está extendiendo con un **panel de moderación** (frontend web +
 
 ### Lenguajes
 
-| Lenguaje | Dónde |
-|---|---|
-| **TypeScript** | App móvil (`frontend/`) |
-| **SQL** | Esquema y migraciones de Supabase (`frontend/supabase/migrations`) |
-| **HCL** (Terraform) | Infraestructura (`infra/terraform`) |
-| **PowerShell** | Bootstrap de Azure (`infra/bootstrap`) |
-| **YAML** | GitHub Actions (`.github/workflows`) |
+| Lenguaje            | Dónde                                                              |
+| ------------------- | ------------------------------------------------------------------ |
+| **TypeScript**      | App móvil (`frontend/`)                                            |
+| **SQL**             | Esquema y migraciones de Supabase (`frontend/supabase/migrations`) |
+| **HCL** (Terraform) | Infraestructura (`infra/terraform`)                                |
+| **PowerShell**      | Bootstrap de Azure (`infra/bootstrap`)                             |
+| **YAML**            | GitHub Actions (`.github/workflows`)                               |
 
 ### App móvil (`frontend/`)
 
-| Área | Tecnología |
-|---|---|
-| Framework | **Expo 57** + **React Native 0.86** + **React 19** |
-| Navegación | **Expo Router** (rutas basadas en archivos, carpeta `app/`) |
-| Estilos | **NativeWind 4** (Tailwind CSS para React Native) |
-| Backend as a Service | **Supabase** (`@supabase/supabase-js`): Auth, Postgres, Storage, Realtime |
-| Login social | Google Sign-In (`@react-native-google-signin/google-signin`) |
-| Monitoreo de errores | **Sentry** (`@sentry/react-native`) con un logger seguro (`lib/logger/safeLogger.ts`) |
-| Multimedia | `expo-image`, `expo-image-picker`, `expo-image-manipulator`, `expo-media-library`, `expo-file-system` |
-| Animaciones y gestos | `react-native-reanimated`, `react-native-gesture-handler` |
-| Notificaciones | `expo-notifications` |
-| Pruebas | **Jest** + `jest-expo` + Testing Library (unitarias, de componentes y de integración) |
-| Calidad de código | ESLint (`eslint-config-expo`), Prettier, TypeScript |
+| Área                 | Tecnología                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------------------------- |
+| Framework            | **Expo 57** + **React Native 0.86** + **React 19**                                                    |
+| Navegación           | **Expo Router** (rutas basadas en archivos, carpeta `app/`)                                           |
+| Estilos              | **NativeWind 4** (Tailwind CSS para React Native)                                                     |
+| Backend as a Service | **Supabase** (`@supabase/supabase-js`): Auth, Postgres, Storage, Realtime                             |
+| Login social         | Google Sign-In (`@react-native-google-signin/google-signin`)                                          |
+| Monitoreo de errores | **Sentry** (`@sentry/react-native`) con un logger seguro (`lib/logger/safeLogger.ts`)                 |
+| Multimedia           | `expo-image`, `expo-image-picker`, `expo-image-manipulator`, `expo-media-library`, `expo-file-system` |
+| Animaciones y gestos | `react-native-reanimated`, `react-native-gesture-handler`                                             |
+| Notificaciones       | `expo-notifications`                                                                                  |
+| Pruebas              | **Jest** + `jest-expo` + Testing Library (unitarias, de componentes y de integración)                 |
+| Calidad de código    | ESLint (`eslint-config-expo`), Prettier, TypeScript                                                   |
 
 ### Infraestructura (`infra/`)
 
-| Servicio de Azure | Uso |
-|---|---|
-| Static Web App | Hosting del panel de moderación |
-| App Service (Linux, Node 24) | API del panel |
-| PostgreSQL Flexible Server 17 | Base de datos del panel |
-| Storage Account (Blob) | Multimedia y evidencia de moderación (inmutable) |
-| Key Vault | Secretos de la API |
-| Managed Identities + OIDC | GitHub Actions y la API entran a Azure **sin contraseñas** |
+| Servicio de Azure             | Uso                                                        |
+| ----------------------------- | ---------------------------------------------------------- |
+| Static Web App                | Hosting del panel de moderación                            |
+| App Service (Linux, Node 24)  | API del panel                                              |
+| PostgreSQL Flexible Server 17 | Base de datos del panel                                    |
+| Storage Account (Blob)        | Multimedia y evidencia de moderación (inmutable)           |
+| Key Vault                     | Secretos de la API                                         |
+| Managed Identities + OIDC     | GitHub Actions y la API entran a Azure **sin contraseñas** |
 
 Todo se define con **Terraform** y se despliega desde **GitHub Actions**. Ver [infra/README.md](infra/README.md).
 
@@ -117,15 +117,15 @@ Crea `frontend/.env.local` a partir de `.env.example` y pide los valores al equi
 cp .env.example .env.local
 ```
 
-| Variable | Descripción |
-|---|---|
-| `EXPO_PUBLIC_SUPABASE_URL` | URL del proyecto de Supabase |
+| Variable                   | Descripción                                      |
+| -------------------------- | ------------------------------------------------ |
+| `EXPO_PUBLIC_SUPABASE_URL` | URL del proyecto de Supabase                     |
 | `EXPO_PUBLIC_SUPABASE_KEY` | Llave **pública** (anon/publishable) de Supabase |
-| `EXPO_PUBLIC_SENTRY_DNS` | DSN de Sentry |
-| `EXPO_PUBLIC_SENTRY_DEBUG` | Activa el modo debug de Sentry |
-| `EXPO_PUBLIC_APP_ENV` | Ambiente de la app |
+| `EXPO_PUBLIC_SENTRY_DNS`   | DSN de Sentry                                    |
+| `EXPO_PUBLIC_SENTRY_DEBUG` | Activa el modo debug de Sentry                   |
+| `EXPO_PUBLIC_APP_ENV`      | Ambiente de la app                               |
 
-> Todo lo que empieza con `EXPO_PUBLIC_` **se compila dentro de la app** y cualquiera puede leerlo. Nunca pongas ahí una llave secreta (por ejemplo, la *service role* de Supabase). Los datos los protegen las políticas **RLS** de Supabase.
+> Todo lo que empieza con `EXPO_PUBLIC_` **se compila dentro de la app** y cualquiera puede leerlo. Nunca pongas ahí una llave secreta (por ejemplo, la _service role_ de Supabase). Los datos los protegen las políticas **RLS** de Supabase.
 
 Inicia la app:
 

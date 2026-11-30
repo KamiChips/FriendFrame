@@ -2,7 +2,14 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export type ChipVariant =
-  "neutral" | "accent" | "info" | "success" | "notice" | "caution" | "warning" | "danger";
+  | "neutral"
+  | "accent"
+  | "info"
+  | "success"
+  | "notice"
+  | "caution"
+  | "warning"
+  | "danger";
 
 const variants: Record<ChipVariant, string> = {
   neutral: "bg-soft text-muted-foreground",
@@ -41,7 +48,7 @@ export function Chip({ label, variant = "neutral", size = "default", title, clas
     <Badge
       title={title}
       className={cn(
-        "text-[13px] leading-none font-normal",
+        "text-[13px] font-normal leading-none",
         isHeader ? "h-9 border px-3" : "h-6 px-2.5",
         variants[variant],
         isHeader && headerTones[variant],

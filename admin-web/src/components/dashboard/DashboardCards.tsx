@@ -23,19 +23,19 @@ export function MetricCard({ metric }: { metric: Metric }) {
   return (
     <Card className="min-w-0 flex-1 gap-3 p-5">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[15px] leading-[18px] text-muted-foreground">{metric.label}</p>
+        <p className="text-muted-foreground text-[15px] leading-[18px]">{metric.label}</p>
         <span
           data-testid={`metric-icon-${metric.id}`}
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-lg bg-current/15",
+            "bg-current/15 flex size-9 shrink-0 items-center justify-center rounded-lg",
             metricTones[metric.id] ?? "text-brand",
           )}
         >
           <Icon name={metric.icon} size={20} className="text-current" />
         </span>
       </div>
-      <p className="text-4xl leading-[43px] font-bold">{metric.value}</p>
-      <p className="text-[13px] leading-4 text-muted-foreground">{metric.caption}</p>
+      <p className="text-4xl font-bold leading-[43px]">{metric.value}</p>
+      <p className="text-muted-foreground text-[13px] leading-4">{metric.caption}</p>
     </Card>
   );
 }
@@ -68,7 +68,7 @@ export function BarChartCard({
       <div className="flex items-start justify-between">
         <div className="flex flex-col gap-[5px]">
           <h2 className={cardTitle}>{title}</h2>
-          <p className="text-[13px] leading-4 text-muted-foreground">{subtitle}</p>
+          <p className="text-muted-foreground text-[13px] leading-4">{subtitle}</p>
         </div>
         <Chip label={periodLabel} />
       </div>
@@ -88,7 +88,7 @@ export function BarChartCard({
         </BarChart>
       </ChartContainer>
 
-      <div className="h-px bg-line" />
+      <div className="bg-line h-px" />
 
       <div className="flex items-start justify-between text-[13px] leading-4">
         <p className="text-muted-foreground">
@@ -144,8 +144,8 @@ export function DonutChartCard({
             </PieChart>
           </ChartContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-            <span className="text-[32px] leading-[38px] font-bold">{total}%</span>
-            <span className="text-xs text-muted-foreground">{periodLabel}</span>
+            <span className="text-[32px] font-bold leading-[38px]">{total}%</span>
+            <span className="text-muted-foreground text-xs">{periodLabel}</span>
           </div>
         </div>
 
@@ -160,7 +160,7 @@ export function DonutChartCard({
         </ul>
       </div>
 
-      {highlight && <p className="text-[13px] leading-4 text-muted-foreground">{highlight}</p>}
+      {highlight && <p className="text-muted-foreground text-[13px] leading-4">{highlight}</p>}
     </Card>
   );
 }
@@ -170,7 +170,7 @@ export function ReviewCasesCard({ cases }: { cases: ReviewCase[] }) {
     <Card className="min-w-0 gap-[15px] p-[22px]">
       <div className="flex items-start justify-between">
         <h2 className={cardTitle}>My cases in review ({cases.length})</h2>
-        <Link to="/reports?status=in_review&mine=1" className="text-sm text-link hover:underline">
+        <Link to="/reports?status=in_review&mine=1" className="text-link text-sm hover:underline">
           View my cases →
         </Link>
       </div>
@@ -181,16 +181,16 @@ export function ReviewCasesCard({ cases }: { cases: ReviewCase[] }) {
             <Link
               to={`/reports/${reviewCase.id}`}
               aria-label={`Open case ${reviewCase.code}`}
-              className="-mx-2 flex items-center gap-[14px] rounded-lg px-2 py-1 hover:bg-soft"
+              className="hover:bg-soft -mx-2 flex items-center gap-[14px] rounded-lg px-2 py-1"
             >
               <Icon name="file-search" size={20} className="text-brand" />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-[15px] leading-[18px]">
                   {[reviewCase.code, reviewCase.reason, reviewCase.contentType].join(" · ")}
                 </span>
-                <span className="text-[13px] leading-4 font-bold">{reviewCase.handle}</span>
+                <span className="text-[13px] font-bold leading-4">{reviewCase.handle}</span>
               </span>
-              <span className="text-xs text-muted-foreground">{reviewCase.timeAgo}</span>
+              <span className="text-muted-foreground text-xs">{reviewCase.timeAgo}</span>
               <Icon name="arrow-right" className="text-link" />
             </Link>
           </li>
@@ -206,11 +206,11 @@ export function GuidanceCard() {
     <Card className="min-w-0 gap-3 p-[22px]">
       <Icon name="heart-handshake" size={28} className="text-brand" />
       <h2 className={cardTitle}>Context first.</h2>
-      <p className="text-[15px] leading-[18px] text-muted-foreground">
+      <p className="text-muted-foreground text-[15px] leading-[18px]">
         Check who posted and on which profile the content appears before making a decision.
       </p>
       {/* la guia todavia no tiene pagina: se muestra sin enlace */}
-      <span className="text-sm text-link">Read the moderation guide ↗</span>
+      <span className="text-link text-sm">Read the moderation guide ↗</span>
     </Card>
   );
 }

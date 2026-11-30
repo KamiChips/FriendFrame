@@ -22,7 +22,7 @@ export function FilterSelect({ label, value, options, onChange, width, disabled 
     <Select value={selected?.value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger
         aria-label={label}
-        className="h-11! rounded-xl border-line bg-surface px-3.5 text-[15px]"
+        className="h-11! border-line bg-surface rounded-xl px-3.5 text-[15px]"
         style={width ? { width } : undefined}
       >
         <SelectValue>

@@ -18,7 +18,7 @@ export function AppLayout() {
   const signOut = useSignOut();
 
   return (
-    <div className="flex min-h-screen bg-canvas">
+    <div className="bg-canvas flex min-h-screen">
       <Sidebar
         currentUser={currentUser}
         sectionCounts={sectionCounts}
@@ -26,7 +26,7 @@ export function AppLayout() {
       />
       {/* barra fina arriba mientras carga la siguiente pagina */}
       {navigation.state === "loading" && (
-        <div aria-hidden className="fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse bg-brand" />
+        <div aria-hidden className="bg-brand fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse" />
       )}
       <div className="min-w-0 flex-1">
         <Suspense fallback={<Spinner />}>

@@ -24,7 +24,7 @@ export function TextField({ label, error, type = "text", ...inputProps }: TextFi
     <div className="flex w-full flex-col gap-1.5">
       <div
         className={cn(
-          "relative h-[62px] w-full rounded-t-lg border-b-2 bg-soft transition-colors duration-200",
+          "bg-soft relative h-[62px] w-full rounded-t-lg border-b-2 transition-colors duration-200",
           "focus-within:border-[#E07B1F] dark:focus-within:border-[#FF9B42]",
           error ? "border-danger" : "border-line",
         )}
@@ -45,7 +45,7 @@ export function TextField({ label, error, type = "text", ...inputProps }: TextFi
         <label
           htmlFor={id}
           className={cn(
-            "pointer-events-none absolute top-[9px] left-3 text-xs leading-[14px] text-muted-foreground transition-all duration-200 ease-out",
+            "text-muted-foreground pointer-events-none absolute left-3 top-[9px] text-xs leading-[14px] transition-all duration-200 ease-out",
             // vacio y sin foco: grande y centrada, como si fuera el texto del campo
             "peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-[17px] peer-placeholder-shown:leading-5",
             // en foco: arriba a la izquierda y naranja
@@ -60,14 +60,14 @@ export function TextField({ label, error, type = "text", ...inputProps }: TextFi
             type="button"
             aria-label={isHidden ? "Show password" : "Hide password"}
             onClick={() => setIsHidden((hidden) => !hidden)}
-            className="absolute right-3 bottom-[12px]"
+            className="absolute bottom-[12px] right-3"
           >
             <Icon name={isHidden ? "eye-off" : "eye"} size={18} />
           </button>
         )}
       </div>
       {error && (
-        <p id={`${id}-error`} className="text-[13px] leading-4 text-danger">
+        <p id={`${id}-error`} className="text-danger text-[13px] leading-4">
           {error}
         </p>
       )}
@@ -90,11 +90,11 @@ export function NotesField({ length, required = false, error, ...textareaProps }
     <div className="flex w-full flex-col gap-1.5">
       <div
         className={cn(
-          "flex min-h-[76px] w-full flex-col gap-2 border-b-2 bg-soft p-3 focus-within:border-brand",
+          "bg-soft focus-within:border-brand flex min-h-[76px] w-full flex-col gap-2 border-b-2 p-3",
           error ? "border-danger" : "border-line",
         )}
       >
-        <label htmlFor={id} className="text-xs leading-[14px] text-muted-foreground">
+        <label htmlFor={id} className="text-muted-foreground text-xs leading-[14px]">
           Internal notes{required ? " · required" : ""}
         </label>
         <Textarea

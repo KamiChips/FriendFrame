@@ -52,7 +52,7 @@ export function ConfirmDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
       <DialogContent
         showCloseButton={false}
-        className="flex w-[437px] flex-col items-center gap-[18px] rounded-3xl border-line bg-surface p-6"
+        className="border-line bg-surface flex w-[437px] flex-col items-center gap-[18px] rounded-3xl p-6"
       >
         <div
           className={cn(
@@ -63,9 +63,9 @@ export function ConfirmDialog({
           <Icon name={icon} size={32} className={isDanger ? "text-on-danger-soft" : "text-brand"} />
         </div>
         <DialogHeader className="items-center gap-[18px] text-center sm:text-center">
-          <DialogTitle className="text-[23px] leading-7 font-bold">{title}</DialogTitle>
+          <DialogTitle className="text-[23px] font-bold leading-7">{title}</DialogTitle>
           <DialogDescription
-            className={description ? "text-base leading-[19px] text-muted-foreground" : "sr-only"}
+            className={description ? "text-muted-foreground text-base leading-[19px]" : "sr-only"}
           >
             {description ?? title}
           </DialogDescription>

@@ -49,7 +49,7 @@ export function EvidenceCard({
       <div className="flex items-center gap-2.5">
         <UserAvatar initials={content.author.initials} imageUrl={content.author.avatarUrl} size={38} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="text-[17px] leading-5 font-bold">Posted by {content.author.handle}</p>
+          <p className="text-[17px] font-bold leading-5">Posted by {content.author.handle}</p>
           <p className="text-[15px] leading-[18px]">on {content.profileOwnerHandle}'s profile</p>
         </div>
         <Chip
@@ -60,10 +60,10 @@ export function EvidenceCard({
         />
       </div>
 
-      <p className="text-[13px] leading-4 text-muted-foreground">{details.join(" · ")}</p>
+      <p className="text-muted-foreground text-[13px] leading-4">{details.join(" · ")}</p>
 
       {evidenceStatus === "expired" ? (
-        <div className="flex h-[230px] flex-col items-center justify-center gap-4 rounded-xl bg-soft">
+        <div className="bg-soft flex h-[230px] flex-col items-center justify-center gap-4 rounded-xl">
           <p className="text-[22px] leading-[26px]">The evidence link has expired</p>
           <Button variant="ghost" onClick={onReloadEvidence}>
             <Icon name="refresh-cw" />
@@ -73,12 +73,12 @@ export function EvidenceCard({
       ) : evidenceStatus === "deleted" ? (
         <div className="flex h-[230px] flex-col items-center justify-center gap-2.5">
           <p className="text-[21px] leading-[25px]">The author deleted this post</p>
-          <p className="text-[15px] text-muted-foreground">The report and its history are kept.</p>
+          <p className="text-muted-foreground text-[15px]">The report and its history are kept.</p>
         </div>
       ) : (
         <div
           data-testid="evidence"
-          className="relative flex items-center justify-center overflow-hidden rounded-xl bg-soft"
+          className="bg-soft relative flex items-center justify-center overflow-hidden rounded-xl"
           style={{ height: isVeiled ? 230 : 185 }}
         >
           {content.mediaUrl && (
@@ -103,7 +103,7 @@ export function EvidenceCard({
           )}
 
           {content.isSensitive && content.isRevealed && (
-            <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-[20px] bg-[rgba(24,34,64,0.8)] px-2.5 py-1.5 text-xs text-white">
+            <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-[20px] bg-[rgba(24,34,64,0.8)] px-2.5 py-1.5 text-xs text-white">
               <Icon name="eye" size={14} className="text-white" />
               Evidence revealed
             </span>
@@ -111,8 +111,8 @@ export function EvidenceCard({
         </div>
       )}
 
-      <figure className="flex flex-col gap-[7px] rounded-[10px] bg-soft p-3.5">
-        <figcaption className="text-xs text-muted-foreground">REPORTED BY {reporterHandle}</figcaption>
+      <figure className="bg-soft flex flex-col gap-[7px] rounded-[10px] p-3.5">
+        <figcaption className="text-muted-foreground text-xs">REPORTED BY {reporterHandle}</figcaption>
         <blockquote className="text-base">“{statement}”</blockquote>
       </figure>
     </Card>
@@ -132,9 +132,9 @@ export function AssignmentCard({
   return (
     <Card className="gap-3 p-5">
       <h2 className={title}>This case is available</h2>
-      <p className="text-sm text-muted-foreground">Take it to review it and apply an action.</p>
+      <p className="text-muted-foreground text-sm">Take it to review it and apply an action.</p>
       {reviewer ? (
-        <Button className="w-full border-0 bg-soft text-ink" disabled>
+        <Button className="bg-soft text-ink w-full border-0" disabled>
           <Icon name="hand" />
           In review by {reviewer}
         </Button>
@@ -176,7 +176,7 @@ export function AuthorHistoryCard({
             <p className="text-sm">
               {sanctionKinds[sanction.kind].label} · {sanction.detail}
             </p>
-            <p className="text-xs text-muted-foreground">{sanction.date}</p>
+            <p className="text-muted-foreground text-xs">{sanction.date}</p>
           </div>
         </div>
       ))}
@@ -196,14 +196,14 @@ export function RelatedReportsCard({
   return (
     <Card className="gap-3 p-5">
       <h2 className={title}>Same content · {countLabel(reports.length, "report", "reports")}</h2>
-      <p className="text-[13px] text-muted-foreground">They all target the same {targetDescription}.</p>
+      <p className="text-muted-foreground text-[13px]">They all target the same {targetDescription}.</p>
       {reports.map((report) => (
         <div key={report.id} className="flex items-center justify-between">
           <div className="flex flex-col gap-[3px]">
             <Link to={`/reports/${report.id}`} className={`${link} text-sm`}>
               {report.code}
             </Link>
-            <span className="text-xs text-muted-foreground">{report.reporterHandle}</span>
+            <span className="text-muted-foreground text-xs">{report.reporterHandle}</span>
           </div>
           <StatusChip status={report.status} />
         </div>
@@ -230,8 +230,8 @@ export function CaseSummaryCard({
     <Card className="gap-3 p-[18px]">
       <div className="flex items-center justify-between">
         <div className="flex flex-col gap-[5px]">
-          <p className="text-[17px] leading-5 font-bold">{summarizeSanctions(sanctions)}</p>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[17px] font-bold leading-5">{summarizeSanctions(sanctions)}</p>
+          <p className="text-muted-foreground text-[13px]">
             {[dates, authorHandle].filter(Boolean).join(" · ")}
           </p>
         </div>
@@ -241,7 +241,7 @@ export function CaseSummaryCard({
           </Link>
         )}
       </div>
-      <div className="h-px bg-line" />
+      <div className="bg-line h-px" />
       <div className="flex items-start justify-between text-sm">
         <p>{countLabel(relatedCount, "report", "reports")} on the same content</p>
         <Link to="/reports?status=all" className={link}>

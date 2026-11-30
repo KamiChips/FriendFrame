@@ -13,14 +13,14 @@ infra/
 
 ## 1. Qué hay en Azure
 
-| Servicio | Recurso | Archivo | ¿Siempre encendido? |
-|---|---|---|---|
-| **Frontend** (panel de moderación) | Static Web App (Free) | `static_web_app.tf` | ✅ Sí (gratis) |
-| **Backend** (API) | App Service Plan B1 + Linux Web App (Node) | `app_service.tf` | ⏸️ Solo con `enable_compute = true` |
-| **Base de datos** | PostgreSQL Flexible Server 17 (B1ms) | `database.tf` | ⏸️ Solo con `enable_compute = true` |
-| **Blob** | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf` | ✅ Sí |
-| **Secretos** | Key Vault (RBAC) | `key_vault.tf` | ✅ Sí |
-| **Costos** | Budget mensual con alertas por correo | `budget.tf` | ✅ Sí |
+| Servicio                           | Recurso                                                        | Archivo             | ¿Siempre encendido?                 |
+| ---------------------------------- | -------------------------------------------------------------- | ------------------- | ----------------------------------- |
+| **Frontend** (panel de moderación) | Static Web App (Free)                                          | `static_web_app.tf` | ✅ Sí (gratis)                      |
+| **Backend** (API)                  | App Service Plan B1 + Linux Web App (Node)                     | `app_service.tf`    | ⏸️ Solo con `enable_compute = true` |
+| **Base de datos**                  | PostgreSQL Flexible Server 17 (B1ms)                           | `database.tf`       | ⏸️ Solo con `enable_compute = true` |
+| **Blob**                           | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf`        | ✅ Sí                               |
+| **Secretos**                       | Key Vault (RBAC)                                               | `key_vault.tf`      | ✅ Sí                               |
+| **Costos**                         | Budget mensual con alertas por correo                          | `budget.tf`         | ✅ Sí                               |
 
 Todo vive en el resource group **`rg-friendframe-dev`** (región `centralus`).
 
@@ -48,13 +48,13 @@ Navegador del moderador ──► Static Web App (panel)
 
 ## 2. Quién hace qué
 
-| Pieza | Qué crea | Quién la corre | Cuándo |
-|---|---|---|---|
-| `bootstrap/bootstrap.ps1` | Resource groups, Storage del state, **todos los permisos (RBAC)**, identidad de GitHub Actions (OIDC), identidad de la API | **Solo el Owner de la suscripción** | Una vez, y cuando se agrega a alguien al equipo o un permiso nuevo |
-| `terraform/` | Todos los recursos de la app | **GitHub Actions** (`.github/workflows/infra.yml`) | En cada PR (`plan`) y en cada merge a `main` (`apply`) |
+| Pieza                     | Qué crea                                                                                                                   | Quién la corre                                     | Cuándo                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
+| `bootstrap/bootstrap.ps1` | Resource groups, Storage del state, **todos los permisos (RBAC)**, identidad de GitHub Actions (OIDC), identidad de la API | **Solo el Owner de la suscripción**                | Una vez, y cuando se agrega a alguien al equipo o un permiso nuevo |
+| `terraform/`              | Todos los recursos de la app                                                                                               | **GitHub Actions** (`.github/workflows/infra.yml`) | En cada PR (`plan`) y en cada merge a `main` (`apply`)             |
 
 > **Regla:** Terraform crea recursos; el bootstrap da permisos.
-> El equipo y el CI son *Contributor*, y Contributor **no puede asignar roles**. Por eso todo lo de RBAC vive en el bootstrap.
+> El equipo y el CI son _Contributor_, y Contributor **no puede asignar roles**. Por eso todo lo de RBAC vive en el bootstrap.
 
 ---
 
@@ -64,21 +64,21 @@ Navegador del moderador ──► Static Web App (panel)
 
 Pídele al Owner que agregue tu correo **`@cetysuniversidad.edu.mx`** a `$Team` en `bootstrap/bootstrap.ps1` y vuelva a correrlo. Eso te da:
 
-| Rol | Sobre | Para qué |
-|---|---|---|
-| Contributor | `rg-friendframe-dev` | Ver y planear los recursos de la app |
-| Storage Blob Data Contributor | `stfriendframetf` | Leer/escribir el state de Terraform |
-| Key Vault Secrets Officer | El Key Vault | Leer/escribir secretos |
+| Rol                           | Sobre                | Para qué                             |
+| ----------------------------- | -------------------- | ------------------------------------ |
+| Contributor                   | `rg-friendframe-dev` | Ver y planear los recursos de la app |
+| Storage Blob Data Contributor | `stfriendframetf`    | Leer/escribir el state de Terraform  |
+| Key Vault Secrets Officer     | El Key Vault         | Leer/escribir secretos               |
 
 Los permisos tardan 1-2 minutos en aplicar.
 
 ### 3.2 Instala las herramientas
 
-| Herramienta | Versión | Instalación (Windows) |
-|---|---|---|
-| Terraform | **1.16.6** (la misma del CI) | `winget install Hashicorp.Terraform` |
-| Azure CLI | Reciente | `winget install Microsoft.AzureCLI` |
-| PowerShell | 7+ (solo si vas a correr el bootstrap) | `winget install Microsoft.PowerShell` |
+| Herramienta | Versión                                | Instalación (Windows)                 |
+| ----------- | -------------------------------------- | ------------------------------------- |
+| Terraform   | **1.16.6** (la misma del CI)           | `winget install Hashicorp.Terraform`  |
+| Azure CLI   | Reciente                               | `winget install Microsoft.AzureCLI`   |
+| PowerShell  | 7+ (solo si vas a correr el bootstrap) | `winget install Microsoft.PowerShell` |
 
 ### 3.3 Inicia sesión en Azure
 
@@ -146,40 +146,40 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 - **No hagas `terraform apply` desde tu laptop.** Si de verdad es necesario (por ejemplo, el primer encendido), avisa al equipo antes.
 - **Nunca** cambies recursos a mano en el portal: el siguiente `apply` lo revierte.
 - Al revisar un plan, fíjate en los símbolos: `+` crea, `~` modifica, `-` **destruye**, `-/+` **destruye y recrea**. Si ves `-` o `-/+` en algo con datos (Postgres, Storage), detente y pregunta.
-- Si el plan dice *"Objects have changed outside of Terraform"*, pregunta **quién y por qué** antes de aprobar.
+- Si el plan dice _"Objects have changed outside of Terraform"_, pregunta **quién y por qué** antes de aprobar.
 - `validate` revisa la forma, no el significado. Un connection string en la variable equivocada pasa `validate` y `plan` sin errores: **lean el código**.
 
 ---
 
 ## 5. Archivos de `terraform/`
 
-| Archivo | Contenido |
-|---|---|
-| `terraform.tf` | Versión de Terraform y providers (`azurerm ~> 5.12`, `random ~> 3.6`) |
-| `backend.tf` | Dónde vive el state: `stfriendframetf/tfstate`, autenticación con Entra ID (sin llaves) |
-| `main.tf` | `locals` (nombres y tags), resource group (data source) y el sufijo aleatorio |
-| `variables.tf` | Todas las variables (ver tabla abajo) |
-| `database.tf` | Postgres, base de datos, configuraciones, reglas de firewall, contraseñas |
-| `storage.tf` | Storage Account, contenedores e inmutabilidad |
-| `app_service.tf` | Service Plan, Web App, identidad y `app_settings` |
-| `static_web_app.tf` | El hosting del panel |
-| `key_vault.tf` | Key Vault y sus secretos |
-| `budget.tf` | Presupuesto y alertas |
-| `outputs.tf` | Valores útiles: URLs, host de la base de datos |
-| `.terraform.lock.hcl` | Versiones exactas de los providers. **Sí se sube a Git** |
+| Archivo               | Contenido                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `terraform.tf`        | Versión de Terraform y providers (`azurerm ~> 5.12`, `random ~> 3.6`)                   |
+| `backend.tf`          | Dónde vive el state: `stfriendframetf/tfstate`, autenticación con Entra ID (sin llaves) |
+| `main.tf`             | `locals` (nombres y tags), resource group (data source) y el sufijo aleatorio           |
+| `variables.tf`        | Todas las variables (ver tabla abajo)                                                   |
+| `database.tf`         | Postgres, base de datos, configuraciones, reglas de firewall, contraseñas               |
+| `storage.tf`          | Storage Account, contenedores e inmutabilidad                                           |
+| `app_service.tf`      | Service Plan, Web App, identidad y `app_settings`                                       |
+| `static_web_app.tf`   | El hosting del panel                                                                    |
+| `key_vault.tf`        | Key Vault y sus secretos                                                                |
+| `budget.tf`           | Presupuesto y alertas                                                                   |
+| `outputs.tf`          | Valores útiles: URLs, host de la base de datos                                          |
+| `.terraform.lock.hcl` | Versiones exactas de los providers. **Sí se sube a Git**                                |
 
 ### Variables
 
-| Variable | Default | Para qué |
-|---|---|---|
-| `prefix` | `friendframe` | Prefijo de los nombres |
-| `environment` | `dev` | Ambiente |
-| `location` | `centralus` | Región. Solo se permiten las de la política de la suscripción |
-| `enable_compute` | `false` | **Interruptor** de App Service y Postgres (ver sección 6) |
-| `allowed_ips` | `{}` | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`) |
-| `node_version` | `24-lts` | Versión de Node de la API |
-| `amount` | `40` | Presupuesto **mensual** en USD |
-| `contact_emails` | `{}` | Correos que reciben las alertas del budget |
+| Variable         | Default       | Para qué                                                      |
+| ---------------- | ------------- | ------------------------------------------------------------- |
+| `prefix`         | `friendframe` | Prefijo de los nombres                                        |
+| `environment`    | `dev`         | Ambiente                                                      |
+| `location`       | `centralus`   | Región. Solo se permiten las de la política de la suscripción |
+| `enable_compute` | `false`       | **Interruptor** de App Service y Postgres (ver sección 6)     |
+| `allowed_ips`    | `{}`          | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`) |
+| `node_version`   | `24-lts`      | Versión de Node de la API                                     |
+| `amount`         | `40`          | Presupuesto **mensual** en USD                                |
+| `contact_emails` | `{}`          | Correos que reciben las alertas del budget                    |
 
 ---
 
@@ -189,10 +189,10 @@ App Service (~13 USD/mes) y Postgres (~17 USD/mes) **cobran por hora**, aunque n
 
 Por eso están detrás de `enable_compute`:
 
-| Valor | Resultado |
-|---|---|
+| Valor             | Resultado                                           |
+| ----------------- | --------------------------------------------------- |
 | `false` (default) | No existen. **Si existían, Terraform los destruye** |
-| `true` | Se crean |
+| `true`            | Se crean                                            |
 
 > ⚠️ "Apagar" en Terraform significa **destruir**, no pausar. Postgres tiene `prevent_destroy`: si ya tiene datos, poner `false` hace que el plan **falle** a propósito para no perderlos. Antes de que la base de datos guarde datos reales, hay que separar este interruptor en uno para la API y otro para la base de datos.
 
@@ -210,18 +210,18 @@ Después, cambien el default de `enable_compute` a `true` en un PR. Desde ahí, 
 
 ## 7. Secretos
 
-Los secretos viven en el **Key Vault** (`kv-friendframe-dev...`). Para leer uno (necesitas el rol *Secrets Officer*):
+Los secretos viven en el **Key Vault** (`kv-friendframe-dev...`). Para leer uno (necesitas el rol _Secrets Officer_):
 
 ```powershell
 az keyvault secret show --vault-name "<nombre del key vault>" --name "db-admin-password" --query value -o tsv
 ```
 
-| Secreto | Lo usa |
-|---|---|
-| `database-url` | La API (solo existe con `enable_compute = true`) |
-| `jwt-secret` | La API |
-| `blob-connection-string` | La API |
-| `db-admin-password` | El equipo, para tareas de administración en Postgres |
+| Secreto                  | Lo usa                                               |
+| ------------------------ | ---------------------------------------------------- |
+| `database-url`           | La API (solo existe con `enable_compute = true`)     |
+| `jwt-secret`             | La API                                               |
+| `blob-connection-string` | La API                                               |
+| `db-admin-password`      | El equipo, para tareas de administración en Postgres |
 
 - **Nunca** pegues un secreto en un chat, issue o PR.
 - El state de Terraform **también** contiene los secretos en texto plano. Por eso el state solo es accesible con RBAC y sin llaves compartidas.
@@ -251,19 +251,19 @@ az postgres flexible-server firewall-rule create --resource-group rg-friendframe
 
 El workflow `.github/workflows/infra.yml` se autentica con **OIDC**: no hay ninguna contraseña guardada en GitHub.
 
-| Job | Cuándo | Qué hace |
-|---|---|---|
-| `plan` | Cada PR a `main`, o a mano (*Run workflow*) | `init`, `fmt -check`, `validate`, `plan` |
-| `apply` | Push a `main` que toque `infra/**` | `apply -auto-approve` |
+| Job     | Cuándo                                      | Qué hace                                 |
+| ------- | ------------------------------------------- | ---------------------------------------- |
+| `plan`  | Cada PR a `main`, o a mano (_Run workflow_) | `init`, `fmt -check`, `validate`, `plan` |
+| `apply` | Push a `main` que toque `infra/**`          | `apply -auto-approve`                    |
 
-**Variables del repo** (Settings → Secrets and variables → Actions → *Variables*, no *Secrets*):
+**Variables del repo** (Settings → Secrets and variables → Actions → _Variables_, no _Secrets_):
 
-| Variable | Contenido |
-|---|---|
-| `AZURE_CLIENT_ID` | `clientId` de la identidad `id-friendframe-github` |
-| `AZURE_TENANT_ID` | Tenant de Azure |
-| `AZURE_SUBSCRIPTION_ID` | Suscripción |
-| `CONTACT_EMAILS` | El mapa de correos del budget, en una línea: `{nombre1="...", nombre2="..."}` |
+| Variable                | Contenido                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `AZURE_CLIENT_ID`       | `clientId` de la identidad `id-friendframe-github`                            |
+| `AZURE_TENANT_ID`       | Tenant de Azure                                                               |
+| `AZURE_SUBSCRIPTION_ID` | Suscripción                                                                   |
+| `CONTACT_EMAILS`        | El mapa de correos del budget, en una línea: `{nombre1="...", nombre2="..."}` |
 
 Azure solo confía en tokens de la rama **`main`** y de **pull requests** de este repo. Correr el workflow desde cualquier otra rama falla con `AADSTS700213`, y eso es lo esperado.
 
@@ -278,6 +278,7 @@ Azure solo confía en tokens de la rama **`main`** y de **pull requests** de est
 Desde la raíz del repo, en **PowerShell 7**. Es **idempotente**: volver a correrlo no duplica nada.
 
 Hay que volver a correrlo cuando:
+
 - Entra o sale alguien del equipo. Para **quitar** a alguien no basta con borrarlo de `$Team`: hay que borrar sus asignaciones con `az role assignment delete`.
 - Se necesita un permiso nuevo.
 
@@ -287,15 +288,15 @@ La parte de Key Vault solo funciona **después** de que el CI creó el Key Vault
 
 ## 11. Problemas comunes
 
-| Error | Causa | Solución |
-|---|---|---|
-| `Error acquiring the state lock` | Alguien (o el CI) está corriendo Terraform | Espera. Si el lock se quedó atorado, revisa el `Who:` del mensaje y habla con esa persona antes de `terraform force-unlock` |
-| `403` / `AuthorizationFailed` en el state o en Key Vault | Te falta un rol de **data plane** (Contributor no alcanza) | Pide al Owner que te agregue al bootstrap |
-| `tenant ID was not specified` / `AzureCli Authorizer` en el CI | Una Variable de GitHub está vacía o mal nombrada | Revisa el bloque `env:` del paso en el log |
-| `AADSTS700213` | El workflow corrió desde una rama en la que Azure no confía | Solo `main` y PRs están permitidos |
-| `Invalid index` / `empty tuple` | Referencia `[0]` a un recurso apagado por `enable_compute` | Ponle el mismo interruptor al recurso que lo usa |
-| `Invalid for_each argument ... known only after apply` | Primer encendido de la API | Ver sección 6 |
-| `Instance cannot be destroyed` | `prevent_destroy` en Postgres | Es una protección: no apagues la base de datos con datos |
+| Error                                                          | Causa                                                       | Solución                                                                                                                    |
+| -------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Error acquiring the state lock`                               | Alguien (o el CI) está corriendo Terraform                  | Espera. Si el lock se quedó atorado, revisa el `Who:` del mensaje y habla con esa persona antes de `terraform force-unlock` |
+| `403` / `AuthorizationFailed` en el state o en Key Vault       | Te falta un rol de **data plane** (Contributor no alcanza)  | Pide al Owner que te agregue al bootstrap                                                                                   |
+| `tenant ID was not specified` / `AzureCli Authorizer` en el CI | Una Variable de GitHub está vacía o mal nombrada            | Revisa el bloque `env:` del paso en el log                                                                                  |
+| `AADSTS700213`                                                 | El workflow corrió desde una rama en la que Azure no confía | Solo `main` y PRs están permitidos                                                                                          |
+| `Invalid index` / `empty tuple`                                | Referencia `[0]` a un recurso apagado por `enable_compute`  | Ponle el mismo interruptor al recurso que lo usa                                                                            |
+| `Invalid for_each argument ... known only after apply`         | Primer encendido de la API                                  | Ver sección 6                                                                                                               |
+| `Instance cannot be destroyed`                                 | `prevent_destroy` en Postgres                               | Es una protección: no apagues la base de datos con datos                                                                    |
 
 ---
 
