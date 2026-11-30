@@ -1,7 +1,6 @@
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { describe, it, expect } from 'vitest';
-import { count } from "node:console";
 
 const app = createApp();
 

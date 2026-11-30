@@ -23,7 +23,7 @@ async function getMetrics() {
         // conteo de repoertes (por motivo)
         reports_by_reason: [
             { reason: "spam", count: 12 },
-            { reason: "harrasment", count: 8 },
+            { reason: "harassment", count: 8 },
             { reason: "inappropriate_content", count: 6 },
             { reason: "fake_profile", count: 4 },
             { reason: "other", count: 2 },
