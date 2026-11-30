@@ -11,6 +11,7 @@ import { getAuthUser } from '@/services/supabase/helpers/validation';
 
 interface UseCommentsState {
     comments: CommentWithReplies[];
+    currentUserId: string | null;
     isLoading: boolean;
     isPosting: boolean;
     error: string | null;
@@ -19,6 +20,7 @@ interface UseCommentsState {
 export function useComments(target: PublicationTarget) {
     const [state, setState] = useState<UseCommentsState>({
         comments: [],
+        currentUserId: null,
         isLoading: false,
         isPosting: false,
         error: null,
@@ -38,7 +40,11 @@ export function useComments(target: PublicationTarget) {
                 include_replies: true,
             });
             if (result.error) throw new Error(result.error);
-            patch({ comments: result.data ?? [], isLoading: false });
+            patch({
+                comments: result.data ?? [],
+                currentUserId,
+                isLoading: false,
+            });
         } catch (e) {
             patch({
                 error:
