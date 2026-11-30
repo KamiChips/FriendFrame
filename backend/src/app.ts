@@ -1,5 +1,6 @@
 import express from 'express';
 import { healthRouter, type HealthChecks } from './routes/health.js';
+import metricRouter from './routes/admin/metrics.js'
 
 export interface AppDeps {
     health?: HealthChecks;
@@ -15,6 +16,8 @@ export function createApp(deps: AppDeps = {}) {
     app.disable('x-powered-by');
 
     if (deps.health) app.use('/health', healthRouter(deps.health));
+
+    app.use(metricRouter);
 
     // Aquí se agregarán: helmet, CORS, límites y manejo de errores (F0-10),
     // y las rutas: /reports, /admin/...
