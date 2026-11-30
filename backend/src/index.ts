@@ -14,6 +14,8 @@ const pool = createPool(env.DATABASE_URL);
 const blob = createBlobClient(env.BLOB_CONNECTION_STRING);
 
 const app = createApp({
+    nodeEnv: env.NODE_ENV,
+    corsOrigins: env.CORS_ORIGINS,
     health: {
         db: () => pool.query('SELECT 1'),
         blob: () =>
