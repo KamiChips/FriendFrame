@@ -76,7 +76,6 @@ export function validateMimeType(
     buffer: ArrayBuffer,
     extension: string
 ): MimeValidationResult {
-    // Normalizar: ".JPG" / "JPG" / "jpg" -> "jpg"
     const ext = extension.trim().toLowerCase().replace(/^\./, '');
 
     if (FORBIDDEN_EXTENSIONS.includes(`.${ext}`))
@@ -84,7 +83,6 @@ export function validateMimeType(
 
     const detected = detectMimeFromBuffer(buffer);
 
-    // 4. Los bytes dicen que es ejecutable aunque la extensión parezca inocente
     if (detected && FORBIDDEN_MIMES.includes(detected))
         return { valid: false, error: 'Executable files are not allowed.' };
 

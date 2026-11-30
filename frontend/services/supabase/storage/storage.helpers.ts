@@ -56,8 +56,6 @@ export async function uriToArrayBuffer(uri: string): Promise<ArrayBuffer> {
     return response.arrayBuffer();
 }
 
-// Lee solo los primeros `length` bytes del archivo (para los magic bytes),
-// sin cargar un video de 100 MB completo en memoria.
 export async function readFileHeader(
     uri: string,
     length = 16
@@ -73,7 +71,6 @@ export async function readFileHeader(
     return bytes.buffer;
 }
 
-// "file:///a/b/IMG_01.HEIC?x=1" -> "heic"   |   sin extensión -> ""
 export function getExtension(nameOrUri: string): string {
     const clean = nameOrUri.split(/[?#]/)[0];
     const fileName = clean.substring(clean.lastIndexOf('/') + 1);
