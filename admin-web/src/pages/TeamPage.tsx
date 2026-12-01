@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { type AddMemberValues, addMemberSchema } from "@/schemas/forms";
 import { parseSearch, teamSearchSchema, toSearch } from "@/schemas/search";
 import type { TeamMember, TeamRole } from "@/types/moderation";
-
+import { canRemoveRole } from "@/lib/team";
 import { ErrorPage } from "./ErrorPages";
 
 const roles: TeamRole[] = ["admin", "moderator"];
@@ -96,7 +96,7 @@ function Team() {
           <Button
             variant="destructive"
             aria-label={`Remove role from ${member.handle}`}
-            disabled={member.isCurrentUser}
+            disabled={!canRemoveRole(member)}
             onClick={() => setRemoving(member)}
           >
             Remove role
