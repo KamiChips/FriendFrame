@@ -8,7 +8,8 @@
         "scheme": "frontend",
         "userInterfaceStyle": "automatic",
         "ios": {
-            "supportsTablet": true
+            "supportsTablet": true,
+            "bundleIdentifier": "com.friendframe.frontend"
         },
         "android": {
             "adaptiveIcon": {
@@ -39,7 +40,12 @@
                 }
             ],
             "expo-font",
-            "@react-native-google-signin/google-signin"
+            [
+                "@react-native-google-signin/google-signin",
+                {
+                    "iosUrlScheme": "com.googleusercontent.apps.244112265969-k376roais229ch06cpcuqbmridep7p7h"
+                }
+            ]
         ],
         "experiments": {
             "typedRoutes": true,

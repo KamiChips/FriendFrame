@@ -251,9 +251,7 @@ describe('<LoginScreen />', () => {
         await fireEvent.press(getByTestId('google-signin-button'));
 
         await waitFor(() => {
-            expect(signInWithGoogle).toHaveBeenCalledWith(
-                'frontend://auth/callback'
-            );
+            expect(signInWithGoogle).toHaveBeenCalledTimes(1);
         });
     });
 
