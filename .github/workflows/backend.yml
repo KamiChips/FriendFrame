@@ -20,6 +20,10 @@ env:
   IMAGE: ghcr.io/kamichips/friendframe-api
   RESOURCE_GROUP: rg-friendframe-dev
   CONTAINER_APP: ca-friendframe-dev-api
+  KEY_VAULT: kv-friendframe-dev0507y
+  PG_SERVER: psql-friendframe-dev-0507y
+  PG_DATABASE: friendframe
+  PG_ADMIN_USER: ffadmin
 
 jobs:
   check:
@@ -70,21 +74,51 @@ jobs:
             ${{ env.IMAGE }}:latest
 
       - name: Login a Azure (OIDC)
+      - uses: actions/setup-node@v4
         if: github.event_name != 'pull_request'
-        uses: azure/login@v2
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
-      - name: Desplegar en Container Apps
+      - name: Instalar dependencias para migraciones
         if: github.event_name != 'pull_request'
+        working-directory: backend
+        run: npm ci
+
+      - name: Ejecutar migraciones (ffadmin)
+        id: migrate
+        if: github.event_name != 'pull_request'
+        working-directory: backend
         run: |
-          az config set extension.use_dynamic_install=yes_without_prompt
-          # Si la API está apagada (enable_api = false), no hay nada que desplegar
-          if ! az containerapp show -g "$RESOURCE_GROUP" -n "$CONTAINER_APP" --query name -o tsv >/dev/null 2>&1; then
-            echo "La Container App no existe (enable_api = false). Solo se publicó la imagen."
+          # Si Postgres está apagado (enable_database = false), no hay nada que migrar
+          if ! az postgres flexible-server show -g "$RESOURCE_GROUP" -n "$PG_SERVER" --query name -o tsv >/dev/null 2>&1; then
+            echo "Postgres no existe (enable_database = false). Se omiten migraciones."
             exit 0
           fi
-          az containerapp update -g "$RESOURCE_GROUP" -n "$CONTAINER_APP" --image "$IMAGE:${{ github.sha }}" -o none
-          echo "Desplegado $IMAGE:${{ github.sha }}"
+
+          RULE_NAME="ci-migrate-${GITHUB_RUN_ID}"
+          echo "rule_name=$RULE_NAME" >> "$GITHUB_OUTPUT"
+
+          RUNNER_IP=$(curl -fsSL https://api.ipify.org)
+          az postgres flexible-server firewall-rule create \
+            -g "$RESOURCE_GROUP" -n "$PG_SERVER" \
+            --rule-name "$RULE_NAME" \
+            --start-ip-address "$RUNNER_IP" \
+            --end-ip-address "$RUNNER_IP" -o none
+
+          DB_PASS=$(az keyvault secret show --vault-name "$KEY_VAULT" --name "db-admin-password" --query value -o tsv)
+          echo "::add-mask::$DB_PASS"
+
+          ENCODED_PASS=$(node -e "process.stdout.write(encodeURIComponent(process.argv[1]))" "$DB_PASS")
+          export DATABASE_URL_ADMIN="postgresql://${PG_ADMIN_USER}:${ENCODED_PASS}@${PG_SERVER}.postgres.database.azure.com:5432/${PG_DATABASE}?sslmode=require"
+          echo "::add-mask::$DATABASE_URL_ADMIN"
+
+          npm run migrate:up
+
+      - name: Cerrar firewall temporal de Postgres
+        if: always() && steps.migrate.outputs.rule_name != ''
+        run: |
+          az postgres flexible-server firewall-rule delete \
+            -g "$RESOURCE_GROUP" -n "$PG_SERVER" \
+            --rule-name "${{ steps.migrate.outputs.rule_name }}" --yes -o none || true

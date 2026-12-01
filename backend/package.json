@@ -16,20 +16,23 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "typecheck": "tsc --noEmit",
-        "test": "vitest run --passWithNoTests"
+        "test": "vitest run --passWithNoTests",
+        "migrate:up": "node-pg-migrate up -m migrations --database-url-var DATABASE_URL_ADMIN",
+        "migrate:down": "node-pg-migrate down -m migrations --database-url-var DATABASE_URL_ADMIN",
+        "migrate:create": "node-pg-migrate create -m migrations --migration-file-language sql"
     },
     "dependencies": {
+        "@azure/identity": "^4.14.1",
+        "@azure/keyvault-secrets": "^4.12.0",
+        "@azure/storage-blob": "^12.34.0",
         "cors": "^2.8.6",
         "express": "^5.3.0",
         "express-rate-limit": "^8.7.4",
         "helmet": "^8.3.0",
+        "node-pg-migrate": "^9.0.0",
+        "pg": "^8.23.1",
         "pino": "^10.4.0",
         "pino-http": "^11.0.0",
-        "@azure/identity": "^4.14.1",
-        "@azure/keyvault-secrets": "^4.12.0",
-        "@azure/storage-blob": "^12.34.0",
-        "express": "^5.3.0",
-        "pg": "^8.23.1",
         "zod": "^4.6.7"
     },
     "devDependencies": {
