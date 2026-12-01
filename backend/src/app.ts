@@ -7,11 +7,15 @@ import { pinoHttp } from 'pino-http';
 import { errorHandler } from './middleware/errorHandler.js';
 import { healthRouter, type HealthChecks } from './routes/health.js';
 import metricRouter from './routes/admin/metrics.js'
+import { createAdminRolesRouter } from './routes/admin-roles.js';
+import { requireRole } from './middleware/requireRole.js';
+import { RolesRepo } from './db/roles.js';
 
 export interface AppConfig {
     nodeEnv?: 'development' | 'test' | 'production';
     corsOrigins?: string[];
     health?: HealthChecks;
+    rolesRepo?: RolesRepo;
 }
 
 export type AppDeps = AppConfig;
@@ -91,6 +95,11 @@ export function createApp(
 
     // Aquí se agregarán las rutas: /reports, /admin/...
     registerRoutes?.(app);
+
+    // Solo se monta si se inyecta el repo: los tests existentes siguen sin base de datos.
+    if (config.rolesRepo) {
+        app.use('/admin', createAdminRolesRouter({ rolesRepo: config.rolesRepo, requireRole }));
+    }
 
     // Siempre al final: las rutas nuevas van antes de esta línea.
     app.use(errorHandler);

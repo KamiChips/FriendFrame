@@ -20,6 +20,7 @@ import type {
 } from "@/types/moderation";
 
 import { AuthError, type ModerationService } from "./types";
+import { BadRequestError, ForbiddenError } from "./error";
 
 // servicio en memoria con los datos del diseno; permite recorrer la app sin backend.
 // los cambios (tomar casos, restaurar cuentas...) duran hasta recargar la pagina
