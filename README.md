@@ -47,25 +47,14 @@ El proyecto se está extendiendo con un **panel de moderación** (frontend web +
 
 ### Infraestructura (`infra/`)
 
-<<<<<<< HEAD
-| Servicio de Azure             | Uso                                                        |
-| ----------------------------- | ---------------------------------------------------------- |
-| Static Web App                | Hosting del panel de moderación                            |
-| App Service (Linux, Node 24)  | API del panel                                              |
-| PostgreSQL Flexible Server 17 | Base de datos del panel                                    |
-| Storage Account (Blob)        | Multimedia y evidencia de moderación (inmutable)           |
-| Key Vault                     | Secretos de la API                                         |
-| Managed Identities + OIDC     | GitHub Actions y la API entran a Azure **sin contraseñas** |
-=======
-| Servicio de Azure | Uso |
-|---|---|
-| Static Web App | Hosting del panel de moderación |
-| Container Apps (Node 24, escala a cero) | API del panel |
-| PostgreSQL Flexible Server 17 | Base de datos del panel |
-| Storage Account (Blob) | Multimedia y evidencia de moderación (inmutable) |
-| Key Vault | Secretos de la API |
-| Managed Identities + OIDC | GitHub Actions y la API entran a Azure **sin contraseñas** |
->>>>>>> 066fd9a594ae767b3a9afa01f913011ec77710ea
+| Servicio de Azure                       | Uso                                                        |
+| --------------------------------------- | ---------------------------------------------------------- |
+| Static Web App                          | Hosting del panel de moderación                            |
+| Container Apps (Node 24, escala a cero) | API del panel                                              |
+| PostgreSQL Flexible Server 17           | Base de datos del panel                                    |
+| Storage Account (Blob)                  | Multimedia y evidencia de moderación (inmutable)           |
+| Key Vault                               | Secretos de la API                                         |
+| Managed Identities + OIDC               | GitHub Actions y la API entran a Azure **sin contraseñas** |
 
 Todo se define con **Terraform** y se despliega desde **GitHub Actions**. Ver [infra/README.md](infra/README.md).
 
@@ -94,6 +83,7 @@ FriendFrame/
 │   ├── __mocks__/          # Mocks para Jest
 │   ├── constants/  types/  assets/
 │   ├── Dockerfile          # Imagen para pruebas y build web (nginx)
+│   ├── eas.json            # Perfiles de build: development, staging y production
 │   └── .env.example        # Variables que necesita la app (sin valores)
 ├── backend/                # API del panel de moderación (por iniciar)
 ├── admin-web/              # Panel de moderación web (Vite + React + TS)
@@ -174,6 +164,98 @@ docker build --target web -t friendframe-web --build-arg EXPO_PUBLIC_SUPABASE_UR
 ```
 
 La primera imagen corre las pruebas; la segunda genera el build web y lo sirve con nginx.
+
+---
+
+## Ambientes y builds con EAS
+
+Los builds de Android e iOS se hacen en la nube con **[EAS Build](https://docs.expo.dev/build/introduction/)**. El proyecto en expo.dev es `kamilasantos10/frontend`.
+
+### Ambientes
+
+Cada perfil de `frontend/eas.json` toma sus variables de un ambiente de EAS y se conecta a su propio proyecto de Supabase:
+
+| Ambiente       | Perfil de `eas.json` | Variables de EAS | Supabase               | Canal de updates | Para qué sirve                                 |
+| -------------- | -------------------- | ---------------- | ---------------------- | ---------------- | ---------------------------------------------- |
+| **Desarrollo** | `development`        | `development`    | Proyecto de desarrollo | `development`    | Programar con recarga en caliente (dev client) |
+| **Staging**    | `staging`            | `preview`        | Proyecto de desarrollo | `staging`        | APK para probar antes de publicar              |
+| **Producción** | `production`         | `production`     | Proyecto de producción | `production`     | Versión para la Play Store / App Store         |
+
+> El ambiente de variables de staging se llama `preview` porque EAS solo tiene tres ambientes fijos (`development`, `preview` y `production`) y no se pueden renombrar. El nombre del perfil y del canal sí es `staging`, que es el que espera Sentry (`lib/sentry/sentry.ts`).
+
+Producción usa **un proyecto de Supabase separado**, para que las pruebas y los datos de desarrollo nunca toquen los datos reales.
+
+### Requisitos
+
+1. Instala la CLI de EAS e inicia sesión:
+   ```bash
+   npm install -g eas-cli
+   eas login
+   ```
+2. Pide que te agreguen como miembro de la cuenta en **expo.dev**. Sin eso no puedes hacer builds.
+3. Para probar en el emulador: Android Studio con un dispositivo virtual cuya imagen diga **Google Play** (Google Sign-In la necesita).
+
+### Variables de entorno
+
+Las variables de cada ambiente **viven en EAS, no en el repo**. Para verlas o bajarlas a tu `.env.local`:
+
+```bash
+eas env:list --environment preview
+eas env:pull --environment development
+```
+
+Para agregar o cambiar una:
+
+```bash
+eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value https://... --visibility plaintext
+```
+
+`EXPO_PUBLIC_APP_ENV` no se guarda en EAS: la define cada perfil en `eas.json`.
+
+### Hacer un build
+
+Todos los comandos se corren desde `frontend/`:
+
+```bash
+eas build --profile staging --platform android       # APK de prueba
+eas build --profile development --platform android   # Dev client
+eas build --profile production --platform android    # .aab para la Play Store
+```
+
+El build entra a una fila en la nube; el avance y los logs se ven en expo.dev → **Builds**.
+
+### Instalarlo en el emulador
+
+Abre el emulador desde Android Studio (**Device Manager → ▶**), espera a que cargue la pantalla de inicio y luego:
+
+```bash
+eas build:run --platform android --latest
+```
+
+Para trabajar con el build de `development` ya instalado:
+
+```bash
+npx expo start --dev-client
+```
+
+### Actualizaciones sin recompilar (OTA)
+
+Si solo cambió código JavaScript (no dependencias nativas), se puede mandar una actualización a un canal sin hacer un build nuevo:
+
+```bash
+eas update --channel staging --environment preview --message "Descripción del cambio"
+```
+
+Cada build solo recibe las actualizaciones de su canal, así que un update a `staging` nunca llega a producción.
+
+### Problemas comunes
+
+| Problema                                                    | Solución                                                                                                                                                                                 |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eas` no se reconoce                                        | Instala la CLI (`npm install -g eas-cli`) y abre una terminal nueva. También puedes usar `npx eas-cli ...`.                                                                              |
+| El build falla en la fase **Prebuild**                      | Revisa que todas las imágenes de `app.json` existan en `assets/`. Para reproducirlo en local: `npx expo prebuild --platform android --no-install`.                                       |
+| Google Sign-In da `DEVELOPER_ERROR`                         | El APK está firmado con la llave de EAS. Saca el SHA-1 con `eas credentials --platform android` y regístralo en Google Cloud como OAuth client **Android** (`com.friendframe.frontend`). |
+| `eas build:run` falla con `emulator ... exited with code 1` | Arranca el emulador desde Android Studio antes de correr el comando.                                                                                                                     |
 
 ---
 

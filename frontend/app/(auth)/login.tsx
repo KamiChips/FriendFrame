@@ -48,9 +48,9 @@ export default function LoginScreen() {
         setError(null);
         setLoading(true);
 
-        const { error: authError } = await signInWithGoogle(
-            'frontend://auth/callback'
-        );
+        // Si sale bien, onAuthStateChange actualiza el AuthContext y el
+        // RouteGuard navega al feed. Si el usuario cancela, no hay error.
+        const { error: authError } = await signInWithGoogle();
 
         setLoading(false);
 

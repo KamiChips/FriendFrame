@@ -1,4 +1,6 @@
+import { Platform } from 'react-native';
 import { supabase } from '@/lib/supabase/client';
+import { getGoogleSignin } from '@/lib/google/google-signin';
 import {
     SignInParams,
     AuthResult,
@@ -11,7 +13,6 @@ import {
     fetchProfile,
     savePendingVerificationEmail,
     validateEmail,
-    validateRedirectUrl,
 } from './auth.helpers';
 
 export async function signIn({
@@ -46,20 +47,52 @@ export async function signIn({
     }
 }
 
-export async function signInWithGoogle(
-    redirectTo: string
-): Promise<AuthResult> {
-    try {
-        validateRedirectUrl(redirectTo);
+// Flujo nativo: Google entrega un idToken a la app y la app se lo pasa a Supabase.
+// Devuelve { data: null, error: null } si el usuario cerró la ventana de Google.
+export async function signInWithGoogle(): Promise<AuthResult<AuthUser>> {
+    const google = getGoogleSignin();
+    if (!google) {
+        return {
+            data: null,
+            error:
+                Platform.OS === 'web'
+                    ? 'Google sign in is not available on web yet.'
+                    : 'Google sign in needs a development build (it does not work in Expo Go).',
+        };
+    }
+    const { GoogleSignin, isCancelledResponse, isErrorWithCode, statusCodes } =
+        google;
 
-        const { error } = await supabase.auth.signInWithOAuth({
-            provider: 'google',
-            options: { redirectTo },
+    try {
+        await GoogleSignin.hasPlayServices({
+            showPlayServicesUpdateDialog: true,
         });
 
+        const response = await GoogleSignin.signIn();
+        if (isCancelledResponse(response)) return { data: null, error: null };
+
+        const idToken = response.data.idToken;
+        if (!idToken) throw new Error('Google did not return an ID token.');
+
+        const { data, error } = await supabase.auth.signInWithIdToken({
+            provider: 'google',
+            token: idToken,
+        });
         if (error) throw error;
-        return { data: null, error: null };
+        if (!data.user) throw new Error('No se pudo iniciar sesión.');
+
+        const profile = await fetchProfile(data.user.id);
+        return { data: profile, error: null };
     } catch (err) {
+        if (isErrorWithCode(err)) {
+            if (err.code === statusCodes.IN_PROGRESS)
+                return { data: null, error: null };
+            if (err.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE)
+                return {
+                    data: null,
+                    error: 'Google Play Services is not available on this device.',
+                };
+        }
         return { data: null, error: parseAuthError(err) };
     }
 }
@@ -71,6 +104,12 @@ export async function signOut(): Promise<AuthResult> {
         } = await supabase.auth.getUser();
 
         if (user) _removeCurrentDeviceToken(user.id).catch(() => {});
+
+        // Sin esto, el siguiente login con Google entra con la misma cuenta
+        // sin dejar elegir otra. Si no se usó Google, no pasa nada.
+        getGoogleSignin()
+            ?.GoogleSignin.signOut()
+            .catch(() => {});
 
         const { error } = await supabase.auth.signOut();
         if (error) throw error;

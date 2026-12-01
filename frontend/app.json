@@ -1,6 +1,6 @@
 {
     "expo": {
-        "name": "frontend",
+        "name": "FriendFrame",
         "slug": "frontend",
         "version": "1.0.0",
         "orientation": "portrait",
@@ -8,7 +8,8 @@
         "scheme": "frontend",
         "userInterfaceStyle": "automatic",
         "ios": {
-            "supportsTablet": true
+            "supportsTablet": true,
+            "bundleIdentifier": "com.friendframe.frontend"
         },
         "android": {
             "adaptiveIcon": {
@@ -29,7 +30,7 @@
             [
                 "expo-splash-screen",
                 {
-                    "image": "./assets/images/splash.png",
+                    "image": "./assets/images/logoSplash.png",
                     "imageWidth": 200,
                     "resizeMode": "contain",
                     "backgroundColor": "#FFD1A9",
@@ -39,14 +40,33 @@
                 }
             ],
             "expo-font",
-            "@react-native-google-signin/google-signin"
+            [
+                "@react-native-google-signin/google-signin",
+                {
+                    "iosUrlScheme": "com.googleusercontent.apps.244112265969-k376roais229ch06cpcuqbmridep7p7h"
+                }
+            ]
         ],
         "experiments": {
             "typedRoutes": true,
             "reactCompiler": true
         },
         "extra": {
-            // "apiUrl": process.env.API_URL
+            "router": {
+                "asyncRoutes": {
+                    "web": true
+                }
+            },
+            "eas": {
+                "projectId": "86ef0399-4806-48f0-bfd1-8f7ac8913e4f"
+            }
+        },
+        "owner": "kamilasantos10",
+        "runtimeVersion": {
+            "policy": "appVersion"
+        },
+        "updates": {
+            "url": "https://u.expo.dev/86ef0399-4806-48f0-bfd1-8f7ac8913e4f"
         }
     }
 }
