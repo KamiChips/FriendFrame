@@ -2,7 +2,10 @@ import { supabase } from '@/lib/supabase/client';
 import { extractPathFromUrl, parseError } from './storage.helpers';
 import { BUCKETS, StorageResul } from './types.storage';
 import { assertUUID, getAuthUser } from '../helpers/validation';
-import { validatePostOwnership, validateProfileOwnership } from '../helpers/authorization';
+import {
+    validatePostOwnership,
+    validateProfileOwnership,
+} from '../helpers/authorization';
 
 export async function deletePostImage(
     publicUrl: string
