@@ -74,6 +74,13 @@ jobs:
             ${{ env.IMAGE }}:latest
 
       - name: Login a Azure (OIDC)
+        if: github.event_name != 'pull_request'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
       - uses: actions/setup-node@v4
         if: github.event_name != 'pull_request'
         with:
@@ -122,3 +129,15 @@ jobs:
           az postgres flexible-server firewall-rule delete \
             -g "$RESOURCE_GROUP" -n "$PG_SERVER" \
             --rule-name "${{ steps.migrate.outputs.rule_name }}" --yes -o none || true
+
+      - name: Desplegar en Container Apps
+        if: github.event_name != 'pull_request'
+        run: |
+          az config set extension.use_dynamic_install=yes_without_prompt
+          # Si la API está apagada (enable_api = false), no hay nada que desplegar
+          if ! az containerapp show -g "$RESOURCE_GROUP" -n "$CONTAINER_APP" --query name -o tsv >/dev/null 2>&1; then
+            echo "La Container App no existe (enable_api = false). Solo se publicó la imagen."
+            exit 0
+          fi
+          az containerapp update -g "$RESOURCE_GROUP" -n "$CONTAINER_APP" --image "$IMAGE:${{ github.sha }}" -o none
+          echo "Desplegado $IMAGE:${{ github.sha }}"
