@@ -3,9 +3,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { View, Text, useColorScheme } from 'react-native';
 import '../../global.css';
 import { Button } from '../../components/ui/common/button';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, router } from 'expo-router';
 import {
     resendVerificationEmail,
+    clearPendingVerificationEmail,
     RetryLimitError,
 } from '@/services/supabase/auth/auth.helpers';
 import { useAuth } from '@/context/AuthContext';
@@ -121,7 +122,7 @@ export default function VerifyEmailScreen() {
                     {/* Botón de reenvío */}
                     <View className="w-full items-center mb-6">
                         <Text className="text-background-dark dark:text-background-light text-sm opacity-70 mb-2">
-                            Didn&apos;t receive an email?
+                            {"Didn't receive an email?"}
                         </Text>
                         <Button
                             title={
@@ -131,6 +132,18 @@ export default function VerifyEmailScreen() {
                             }
                             onPress={handlePress}
                             disabled={isButtonDisabled}
+                        />
+                    </View>
+
+                    {/* Botón a login */}
+                    <View className="w-full items-center mb-6">
+                        <Button
+                            title="I already verified my email"
+                            onPress={() => {
+                                clearPendingVerificationEmail().then(() =>
+                                    router.replace('/(auth)/login')
+                                );
+                            }}
                         />
                     </View>
 

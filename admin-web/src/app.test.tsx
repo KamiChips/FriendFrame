@@ -1,6 +1,52 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, vi } from "vitest";
 
 import { renderApp, signInAsModerator } from "@/test/render-app";
+
+const metricsMock = {
+  generated_at: "2026-11-08T12:00:00Z",
+  open_reports: { pending: 5, in_review: 2, total: 7 },
+  resolved_per_week: [
+    { week_start: "2026-10-12", count: 7 },
+    { week_start: "2026-10-19", count: 3 },
+    { week_start: "2026-10-26", count: 9 },
+    { week_start: "2026-11-02", count: 6 },
+    { week_start: "2026-11-09", count: 5 },
+    { week_start: "2026-11-16", count: 8 },
+    { week_start: "2026-11-23", count: 3 },
+    { week_start: "2026-11-30", count: 4 },
+  ],
+  reports_by_reason: [
+    { reason: "spam", count: 12 },
+    { reason: "harassment", count: 8 },
+    { reason: "other", count: 2 },
+  ],
+  users: { suspended: 4, banned: 2 },
+  avg_resolution_time_hours: 18.5,
+};
+
+// Se simula GET /admin/metrics
+const realFetch = globalThis.fetch;
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/admin/metrics")) {
+        return Promise.resolve(
+          new Response(JSON.stringify(metricsMock), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      return realFetch(input, init);
+    }),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 // recorridos de punta a punta dentro de jsdom: router, datos, formularios y avisos reales
 

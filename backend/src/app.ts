@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { errorHandler } from './middleware/errorHandler.js';
 import { healthRouter, type HealthChecks } from './routes/health.js';
+import metricRouter from './routes/admin/metrics.js'
 import { createAdminRolesRouter } from './routes/admin-roles.js';
 import { requireRole } from './middleware/requireRole.js';
 import { RolesRepo } from './db/roles.js';
@@ -89,6 +90,8 @@ export function createApp(
     app.use(express.json({ limit: '100kb' }));
 
     if (config.health) app.use('/health', healthRouter(config.health));
+
+    app.use(metricRouter);
 
     // Aquí se agregarán las rutas: /reports, /admin/...
     registerRoutes?.(app);
