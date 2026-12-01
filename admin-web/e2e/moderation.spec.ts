@@ -37,6 +37,7 @@ async function mockAdminMetrics(page: Page) {
 
 // cuentas del modo simulado: cualquier contrasena de 6+ caracteres con correo @friendframe.test
 async function signIn(page: Page, email = "admin@friendframe.test") {
+  await mockAdminMetrics(page);
   await page.goto("/");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("clave-de-prueba");
