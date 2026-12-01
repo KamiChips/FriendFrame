@@ -84,7 +84,7 @@ export function toWeeklyBars(m: AdminMetrics): ChartBar[] {
 }
 
 // "Inappropriate content" -> "inappropriate_content"
-function humanizeReason(reason: String): string {
+function humanizeReason(reason: string): string {
     const text = reason .replace(/_/g, " ");
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
