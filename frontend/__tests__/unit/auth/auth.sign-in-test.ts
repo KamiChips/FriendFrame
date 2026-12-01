@@ -6,6 +6,10 @@ import {
 } from '@/services/supabase/auth/auth.sign-in';
 import { mockAuth } from '@/__mocks__/supabaseMock';
 import { fetchProfile } from '@/services/supabase/auth/auth.helpers';
+import {
+    GoogleSignin,
+    statusCodes,
+} from '@react-native-google-signin/google-signin';
 
 jest.mock('@/services/supabase/auth/auth.session', () => ({
     supabase: require('@/__mocks__/supabaseMock').supabase,
@@ -130,6 +134,14 @@ describe('signOut', () => {
         const result = await signOut();
         expect(result).toEqual({ data: null, error: null });
     });
+
+    it('also signs out of Google so the next login can pick an account', async () => {
+        mockAuth.getUser.mockResolvedValue({ data: { user: { id: 'uid-1' } } });
+        mockAuth.signOut.mockResolvedValue({ error: null });
+
+        await signOut();
+        expect(GoogleSignin.signOut).toHaveBeenCalled();
+    });
 });
 
 // getCurrentUser
@@ -178,26 +190,81 @@ describe('getCurrentUser', () => {
 
 // signInWithGoogle
 describe('signInWithGoogle', () => {
-    it('throws error if the redirection URL is invalid', async () => {
-        const result = await signInWithGoogle('nosequevaaqui');
-        expect(result.error).toBe('Invalid redirect URL.');
+    const mockGoogleSignIn = GoogleSignin.signIn as jest.Mock;
+    const mockHasPlayServices = GoogleSignin.hasPlayServices as jest.Mock;
+
+    beforeEach(() => mockHasPlayServices.mockResolvedValue(true));
+
+    it('exchanges the Google idToken with Supabase and returns the profile', async () => {
+        mockGoogleSignIn.mockResolvedValue({
+            type: 'success',
+            data: { idToken: 'google-id-token' },
+        });
+        mockAuth.signInWithIdToken.mockResolvedValue({
+            data: { user: { id: 'uid-1' } },
+            error: null,
+        });
+        mockFetchProfile.mockResolvedValue(mockProfile);
+
+        const result = await signInWithGoogle();
+
+        expect(mockAuth.signInWithIdToken).toHaveBeenCalledWith({
+            provider: 'google',
+            token: 'google-id-token',
+        });
+        expect(result).toEqual({ data: mockProfile, error: null });
     });
 
-    it('calls signInWithOAuth with google provider', async () => {
-        mockAuth.signInWithOAuth.mockResolvedValue({ error: null });
-        const result = await signInWithGoogle('myapp://auth/callback');
-        expect(mockAuth.signInWithOAuth).toHaveBeenCalledWith(
-            expect.objectContaining({ provider: 'google' })
-        );
-        expect(result.error).toBeNull();
+    it('returns no data and no error when the user cancels', async () => {
+        mockGoogleSignIn.mockResolvedValue({ type: 'cancelled', data: null });
+
+        const result = await signInWithGoogle();
+
+        expect(result).toEqual({ data: null, error: null });
+        expect(mockAuth.signInWithIdToken).not.toHaveBeenCalled();
     });
 
-    it('returns error when OAuth call fails', async () => {
-        mockAuth.signInWithOAuth.mockResolvedValue({
-            error: new Error('OAuth failed'),
+    it('returns error when Google returns no idToken', async () => {
+        mockGoogleSignIn.mockResolvedValue({
+            type: 'success',
+            data: { idToken: null },
         });
 
-        const result = await signInWithGoogle('myapp://auth/callback');
+        const result = await signInWithGoogle();
+
         expect(result.error).toBeTruthy();
+        expect(mockAuth.signInWithIdToken).not.toHaveBeenCalled();
+    });
+
+    it('returns error when Supabase rejects the token', async () => {
+        mockGoogleSignIn.mockResolvedValue({
+            type: 'success',
+            data: { idToken: 'google-id-token' },
+        });
+        mockAuth.signInWithIdToken.mockResolvedValue({
+            data: { user: null },
+            error: new Error('Unacceptable audience in id_token'),
+        });
+
+        const result = await signInWithGoogle();
+        expect(result.error).toBeTruthy();
+    });
+
+    it('returns a clear error when Play Services is unavailable', async () => {
+        mockHasPlayServices.mockRejectedValue({
+            code: statusCodes.PLAY_SERVICES_NOT_AVAILABLE,
+        });
+
+        const result = await signInWithGoogle();
+        expect(result.error).toBe(
+            'Google Play Services is not available on this device.'
+        );
+    });
+
+    it('ignores a sign in already in progress', async () => {
+        mockGoogleSignIn.mockRejectedValue({ code: statusCodes.IN_PROGRESS });
+
+        const result = await signInWithGoogle();
+        expect(result).toEqual({ data: null, error: null });
     });
 });

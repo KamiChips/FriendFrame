@@ -16,9 +16,11 @@ import { RouteGuard } from '@/navigation/RouteGuard';
 import { NotificationsBadgeProvider } from '@/context/NotificationContext';
 import { ChatBadgeProvider } from '@/context/ChatContext';
 import { initSentry, Sentry } from '@/lib/sentry/sentry';
+import { configureGoogleSignIn } from '@/lib/google/google-signin';
 
 // Se ejecuta antes del primer render y solo es una vez al cargar el modulo
 initSentry();
+configureGoogleSignIn();
 
 type ErrorFallbackProps = {
     error: unknown;

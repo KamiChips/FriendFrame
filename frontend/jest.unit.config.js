@@ -20,6 +20,9 @@ module.exports = {
         '@react-native-async-storage/async-storage':
             '<rootDir>/node_modules/@react-native-async-storage/async-storage/jest/async-storage-mock',
 
+        '^@react-native-google-signin/google-signin$':
+            '<rootDir>/__mocks__/googleSigninMock.ts',
+
         '^@/(.*)$': '<rootDir>/$1',
     },
 

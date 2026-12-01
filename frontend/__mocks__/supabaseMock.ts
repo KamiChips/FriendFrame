@@ -5,6 +5,7 @@ export const mockAuth = {
     signUp: jest.fn(),
     signInWithPassword: jest.fn(),
     signInWithOAuth: jest.fn(),
+    signInWithIdToken: jest.fn(),
     signOut: jest.fn(),
     getUser: jest.fn(),
     updateUser: jest.fn(),
