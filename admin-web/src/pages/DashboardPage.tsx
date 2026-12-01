@@ -12,12 +12,7 @@ import {
 } from "@/components/dashboard/DashboardCards";
 import { Page } from "@/components/layout/Page";
 import { Button } from "@/components/ui/button";
-import {
-  adminMetricQuery,
-  toDashboardMetrics,
-  toReasonSlices,
-  toWeeklyBars,
-} from '@/services/admin/admin';
+import { adminMetricQuery, toDashboardMetrics, toReasonSlices, toWeeklyBars } from "@/services/admin/admin";
 
 export default function DashboardPage() {
   const { data } = useSuspenseQuery(dashboardQuery());
