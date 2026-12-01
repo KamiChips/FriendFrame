@@ -27,9 +27,6 @@ export function getGoogleSignin(): GoogleSigninModule | null {
     return cachedModule ?? null;
 }
 
-// Se llama una sola vez al cargar la app (ver app/_layout.tsx).
-// webClientId es el cliente WEB: hace que el idToken venga dirigido a Supabase.
-// El cliente Android no va aquí; Google lo reconoce por paquete + SHA-1.
 export function configureGoogleSignIn(): void {
     const google = getGoogleSignin();
     if (!google) return;
