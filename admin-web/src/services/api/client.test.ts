@@ -40,7 +40,7 @@ describe("cliente de la API", () => {
     const stop = onSessionEnd(handler);
     const api = createApiClient({ baseUrl: "https://api.test", getToken: async () => "vencido" });
 
-    await expect(api("/admin/metrics")).rejects.toEqual(new ApiError(401, "UNAUTHORIZED"));
+    await expect(api("/admin/metrics")).rejects.toMatchObject({ status: 401, code: "UNAUTHORIZED" });
     expect(handler).toHaveBeenCalledWith("expired");
 
     await expect(api("/admin/me", { notifySessionEnd: false })).rejects.toBeInstanceOf(ApiError);
@@ -54,7 +54,7 @@ describe("cliente de la API", () => {
       vi.fn(async () => json(403, { error: "ACCOUNT_BANNED" })),
     );
     const api = createApiClient({ baseUrl: "https://api.test", getToken: async () => "t" });
-    await expect(api("/admin/me")).rejects.toEqual(new ApiError(403, "ACCOUNT_BANNED"));
+    await expect(api("/admin/me")).rejects.toMatchObject({ status: 403, code: "ACCOUNT_BANNED" });
   });
 
   test("un 403 por sanción termina la sesión; un 403 por rol no", async () => {

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { actionFailedToast } from "@/constants/feedback";
-import { type Credentials, moderation } from "@/services/moderation";
+import { CaseTakenError, type Credentials, moderation } from "@/services/moderation";
 import type { Resolution, TeamRole } from "@/types/moderation";
 
 import { keys } from "./queries";
@@ -19,7 +19,23 @@ function useModerationMutation<Variables, Result>(mutationFn: (variables: Variab
   });
 }
 
-export const useTakeCase = () => useModerationMutation((reportId: string) => moderation.takeCase(reportId));
+export function useTakeCase() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reportId: string) => moderation.takeCase(reportId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    onError: (error) => {
+      if (error instanceof CaseTakenError) {
+        toast.error(
+          error.assignee ? `Already taken by ${error.assignee}` : "This case is no longer available",
+        );
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        return;
+      }
+      toast.error(actionFailedToast.title, { description: actionFailedToast.message });
+    },
+  });
+}
 
 export const useRevealEvidence = () =>
   useModerationMutation((reportId: string) => moderation.revealEvidence(reportId));

@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: string,
+    public readonly body: unknown = null,
   ) {
     super(code);
     this.name = "ApiError";
@@ -46,10 +47,10 @@ export interface ApiClientConfig {
 
 export type ApiClient = <T>(path: string, options?: RequestOptions) => Promise<T>;
 
-async function errorCode(res: Response) {
+async function toApiError(res: Response) {
   const body: unknown = await res.json().catch(() => null);
   const code = (body as { error?: unknown } | null)?.error;
-  return typeof code === "string" ? code : "UNKNOWN";
+  return new ApiError(res.status, typeof code === "string" ? code : "UNKNOWN", body);
 }
 
 export function createApiClient({ baseUrl, getToken }: ApiClientConfig): ApiClient {
@@ -73,7 +74,7 @@ export function createApiClient({ baseUrl, getToken }: ApiClientConfig): ApiClie
     });
 
     if (!res.ok) {
-      const error = new ApiError(res.status, await errorCode(res));
+      const error = await toApiError(res);
       const reason = sessionEndReasonOf(error);
       if (reason && notifySessionEnd) sessionEndHandler?.(reason);
       throw error;

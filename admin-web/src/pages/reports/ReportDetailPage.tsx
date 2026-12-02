@@ -153,7 +153,11 @@ export default function ReportDetailPage() {
               sanctions={report.authorHistory}
             />
             <RelatedReportsCard
-              targetDescription={`${contentLabel.toLowerCase()} by ${author} on ${content.profileOwnerHandle}'s profile`}
+              targetDescription={`${contentLabel.toLowerCase()} by ${author}${
+                content.profileOwnerHandle && content.profileOwnerHandle !== author
+                  ? ` on ${content.profileOwnerHandle}'s profile`
+                  : ""
+              }`}
               reports={report.relatedReports}
             />
           </div>

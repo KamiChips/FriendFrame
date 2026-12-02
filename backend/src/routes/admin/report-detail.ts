@@ -236,6 +236,10 @@ export function reportDetailRouter({
                     ? {
                           captured_at: links.snapshot.capturedAt,
                           media_url: links.mediaUrl,
+                          media_type:
+                              links.snapshot.content.media_type === 'video'
+                                  ? 'video'
+                                  : 'image',
                           expires_at: links.expiresAt,
                       }
                     : null,

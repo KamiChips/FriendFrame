@@ -82,10 +82,13 @@ export type EvidenceStatus = "available" | "expired" | "deleted";
 
 export interface ReportedContent {
   author: UserRef;
-  profileOwnerHandle: string;
+  profileOwnerHandle: string | null;
   isVisible: boolean;
   postedAt: string;
+  text?: string | null;
   mediaUrl?: string | null;
+  mediaType?: "image" | "video";
+  evidenceExpiresAt?: string | null;
   // el contenido sensible se muestra velado hasta que el moderador lo revela
   isSensitive: boolean;
   isRevealed: boolean;

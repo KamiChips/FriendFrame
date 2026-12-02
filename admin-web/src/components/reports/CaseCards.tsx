@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { Chip } from "@/components/common/Chip";
@@ -38,11 +39,20 @@ export function EvidenceCard({
   onReveal,
   onReloadEvidence,
 }: EvidenceCardProps) {
-  const evidenceStatus = content.evidenceStatus ?? "available";
+  const linkExpired = useLinkExpired(content.evidenceExpiresAt);
+  const evidenceStatus = linkExpired ? "expired" : (content.evidenceStatus ?? "available");
+  const isDeleted = evidenceStatus === "deleted";
   const isVeiled = content.isSensitive && !content.isRevealed;
+  const owner = content.profileOwnerHandle;
+  const ownerLine = !owner
+    ? null
+    : owner === content.author.handle
+      ? "on their own profile"
+      : `on ${owner}'s profile`;
   const details = [contentTypes[contentType].label, content.postedAt];
   // el feed invertido permite publicar en perfiles ajenos; se senala porque cambia el contexto
-  if (content.author.handle !== content.profileOwnerHandle) details.push("Author ≠ profile owner");
+  if (owner && owner !== content.author.handle) details.push("Author ≠ profile owner");
+  const hasEvidence = Boolean(content.mediaUrl || content.text) || content.isSensitive;
 
   return (
     <Card className="gap-4 p-5">
@@ -50,17 +60,21 @@ export function EvidenceCard({
         <UserAvatar initials={content.author.initials} imageUrl={content.author.avatarUrl} size={38} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="text-[17px] leading-5 font-bold">Posted by {content.author.handle}</p>
-          <p className="text-[15px] leading-[18px]">on {content.profileOwnerHandle}'s profile</p>
+          {ownerLine && <p className="text-[15px] leading-[18px]">{ownerLine}</p>}
         </div>
         <Chip
           variant="success"
-          label={
-            evidenceStatus === "deleted" ? "Deleted by author" : content.isVisible ? "Visible" : "Hidden"
-          }
+          label={isDeleted ? "Deleted by author" : content.isVisible ? "Visible" : "Hidden"}
         />
       </div>
 
       <p className="text-[13px] leading-4 text-muted-foreground">{details.join(" · ")}</p>
+
+      {isDeleted && (
+        <p role="status" className="rounded-[10px] bg-soft p-3 text-sm">
+          The original was deleted by the author. This is the evidence saved with the report.
+        </p>
+      )}
 
       {evidenceStatus === "expired" ? (
         <div className="flex h-[230px] flex-col items-center justify-center gap-4 rounded-xl bg-soft">
@@ -70,45 +84,65 @@ export function EvidenceCard({
             Reload
           </Button>
         </div>
-      ) : evidenceStatus === "deleted" ? (
-        <div className="flex h-[230px] flex-col items-center justify-center gap-2.5">
-          <p className="text-[21px] leading-[25px]">The author deleted this post</p>
-          <p className="text-[15px] text-muted-foreground">The report and its history are kept.</p>
-        </div>
+      ) : !hasEvidence ? (
+        isDeleted && (
+          <div className="flex h-[120px] flex-col items-center justify-center gap-2.5">
+            <p className="text-[21px] leading-[25px]">No saved evidence for this report</p>
+            <p className="text-[15px] text-muted-foreground">The report and its history are kept.</p>
+          </div>
+        )
       ) : (
-        <div
-          data-testid="evidence"
-          className="relative flex items-center justify-center overflow-hidden rounded-xl bg-soft"
-          style={{ height: isVeiled ? 230 : 185 }}
-        >
-          {content.mediaUrl && (
-            <img
-              src={content.mediaUrl}
-              alt="Reported evidence"
-              className="absolute inset-0 size-full object-cover"
-              style={isVeiled ? { filter: "blur(10px)" } : undefined}
-            />
-          )}
-
-          {isVeiled && (
-            <button
-              type="button"
-              onClick={onReveal}
-              disabled={isRevealing}
-              className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[rgba(24,34,64,0.5)] text-white"
+        <>
+          {(content.mediaUrl || content.isSensitive) && (
+            <div
+              data-testid="evidence"
+              className="relative flex items-center justify-center overflow-hidden rounded-xl bg-soft"
+              style={{ height: isVeiled ? 230 : 185 }}
             >
-              <Icon name="eye-off" size={28} className="text-white" />
-              <span className="max-w-[450px] text-base">{REVEAL_LABEL}</span>
-            </button>
-          )}
+              {content.mediaUrl &&
+                (content.mediaType === "video" ? (
+                  <video
+                    src={isVeiled ? undefined : content.mediaUrl}
+                    controls={!isVeiled}
+                    preload="metadata"
+                    aria-label="Reported video"
+                    className="absolute inset-0 size-full object-contain"
+                  />
+                ) : (
+                  <img
+                    src={content.mediaUrl}
+                    alt="Reported evidence"
+                    className="absolute inset-0 size-full object-cover"
+                    style={isVeiled ? { filter: "blur(10px)" } : undefined}
+                  />
+                ))}
 
-          {content.isSensitive && content.isRevealed && (
-            <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-[20px] bg-[rgba(24,34,64,0.8)] px-2.5 py-1.5 text-xs text-white">
-              <Icon name="eye" size={14} className="text-white" />
-              Evidence revealed
-            </span>
+              {isVeiled && (
+                <button
+                  type="button"
+                  onClick={onReveal}
+                  disabled={isRevealing}
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[rgba(24,34,64,0.5)] text-white"
+                >
+                  <Icon name="eye-off" size={28} className="text-white" />
+                  <span className="max-w-[450px] text-base">{REVEAL_LABEL}</span>
+                </button>
+              )}
+
+              {content.isSensitive && content.isRevealed && (
+                <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-[20px] bg-[rgba(24,34,64,0.8)] px-2.5 py-1.5 text-xs text-white">
+                  <Icon name="eye" size={14} className="text-white" />
+                  Evidence revealed
+                </span>
+              )}
+            </div>
           )}
-        </div>
+          {content.text && (
+            <p data-testid="evidence-text" className="text-base break-words whitespace-pre-wrap">
+              {content.text}
+            </p>
+          )}
+        </>
       )}
 
       <figure className="flex flex-col gap-[7px] rounded-[10px] bg-soft p-3.5">
@@ -117,6 +151,19 @@ export function EvidenceCard({
       </figure>
     </Card>
   );
+}
+
+function useLinkExpired(expiresAt: string | null | undefined) {
+  const deadline = expiresAt ? Date.parse(expiresAt) : null;
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (deadline === null) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, deadline - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [deadline]);
+
+  return deadline !== null && deadline <= now;
 }
 
 // invitacion a tomar un caso; si ya lo tomo otra persona el boton queda bloqueado

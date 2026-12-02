@@ -152,6 +152,7 @@ describe.skipIf(!url)('GET /admin/reports/:id (Postgres)', () => {
         expect(res.body.evidence).toEqual({
             captured_at: '2026-12-02T12:00:00.000Z',
             media_url: 'https://blob.test/media.jpg?sp=r&sig=abc',
+            media_type: 'image',
             expires_at: '2026-12-02T12:15:00.000Z',
         });
         expect(res.body.related_reports).toHaveLength(1);

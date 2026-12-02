@@ -35,6 +35,13 @@ export class AuthError extends Error {
   }
 }
 
+export class CaseTakenError extends Error {
+  constructor(public readonly assignee: string | null) {
+    super("CASE_TAKEN");
+    this.name = "CaseTakenError";
+  }
+}
+
 // resultado de resolver un reporte
 export interface ResolutionOutcome {
   // reportes cerrados en total, contando este y los pendientes del mismo contenido
