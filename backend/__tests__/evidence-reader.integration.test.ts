@@ -1,19 +1,24 @@
 import { randomUUID } from 'node:crypto';
-import { BlobServiceClient } from '@azure/storage-blob';
+import { BlobServiceClient, type ContainerClient } from '@azure/storage-blob';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CONTAINERS } from '../src/services/blob.js';
-import { createEvidenceReader } from '../src/services/evidence-reader.js';
+import {
+    createEvidenceReader,
+    type EvidenceReader,
+} from '../src/services/evidence-reader.js';
 
 const connectionString = process.env.AZURITE_CONNECTION_STRING;
 
 describe.skipIf(!connectionString)('enlaces SAS de evidencia (Azurite)', () => {
-    const blob = BlobServiceClient.fromConnectionString(connectionString!);
-    const container = blob.getContainerClient(CONTAINERS.evidence);
-    const reader = createEvidenceReader(blob);
     const reportId = randomUUID();
     const mediaBlob = `reports/${reportId}/media.jpg`;
+    let container: ContainerClient;
+    let reader: EvidenceReader;
 
     beforeAll(async () => {
+        const blob = BlobServiceClient.fromConnectionString(connectionString!);
+        container = blob.getContainerClient(CONTAINERS.evidence);
+        reader = createEvidenceReader(blob);
         await container.createIfNotExists();
         await container.getBlockBlobClient(mediaBlob).upload('imagen', 6, {
             blobHTTPHeaders: { blobContentType: 'image/jpeg' },

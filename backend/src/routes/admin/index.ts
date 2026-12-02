@@ -3,6 +3,7 @@ import type { Database } from '../../db/with-user.js';
 import type { RequireRole } from '../../middleware/require-role.js';
 import type { EvidenceReader } from '../../services/evidence-reader.js';
 import { meRouter } from './me.js';
+import { reportActionsRouter } from './report-actions.js';
 import { reportDetailRouter } from './report-detail.js';
 import { adminReportsRouter } from './reports.js';
 import metricsRouter from './metrics.js';
@@ -28,6 +29,7 @@ export function adminRouter({
     router.use(meRouter({ db }));
     router.use(adminReportsRouter({ db }));
     router.use(reportDetailRouter({ db, evidence }));
+    router.use(reportActionsRouter({ db }));
     router.use(metricsRouter);
 
     return router;
