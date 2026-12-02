@@ -17,7 +17,7 @@
         "format:check": "prettier --check .",
         "typecheck": "tsc --noEmit",
         "test": "vitest run --passWithNoTests",
-        "migrate": "node-pg-migrate -m migrations -d MIGRATION_DATABASE_URL --migrations-schema migrations --create-migrations-schema --reject-unauthorized true",
+        "migrate": "node-pg-migrate -m migrations -d MIGRATION_DATABASE_URL --migrations-schema migrations --create-migrations-schema",
         "migrate:create": "node-pg-migrate create -m migrations -j sql --migration-filename-format utc",
         "migrate:up": "npm run migrate -- up",
         "migrate:down": "npm run migrate -- down"
