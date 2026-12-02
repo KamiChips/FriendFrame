@@ -58,9 +58,34 @@ export const reportsQuery = (query: ReportQuery) =>
     queryFn: ({ pageParam }) => moderation.getReports(query, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
-    // la cola se actualiza sola para avisar de reportes nuevos
-    refetchInterval: QUEUE_POLL_MS,
   });
+
+const MAX_POLL_MS = 5 * 60_000;
+const pollFailures = new Map<string, number>();
+
+export const pollDelay = (failures: number) => Math.min(QUEUE_POLL_MS * 2 ** failures, MAX_POLL_MS);
+
+export const newReportsQuery = (query: ReportQuery, since: string | null) => {
+  const queryKey = [...keys.all, "new-reports", query, since] as const;
+  const id = JSON.stringify(queryKey);
+  return queryOptions({
+    queryKey,
+    queryFn: async () => {
+      try {
+        const ids = await moderation.getNewReports(query, since);
+        pollFailures.delete(id);
+        return ids;
+      } catch (error) {
+        pollFailures.set(id, (pollFailures.get(id) ?? 0) + 1);
+        throw error;
+      }
+    },
+    refetchInterval: () => pollDelay(pollFailures.get(id) ?? 0),
+    refetchIntervalInBackground: false,
+    retry: false,
+    throwOnError: false,
+  });
+};
 
 export const reportQuery = (id: string) =>
   queryOptions({ queryKey: keys.report(id), queryFn: () => moderation.getReport(id) });

@@ -82,4 +82,19 @@ describe("adaptador de la cola", () => {
       reports: 7,
     });
   });
+
+  test("getNewReports pide solo lo posterior a since", async () => {
+    const api = vi.fn(async () => ({ reports: [apiReport], next_cursor: null, total: 1, open_count: 1 }));
+    const reportsApi = createReportsApi(api as unknown as ApiClient);
+
+    await expect(
+      reportsApi.getNewReports({ status: "pending" }, "2026-12-02T11:00:00.000Z"),
+    ).resolves.toEqual(["r-1"]);
+    expect(api).toHaveBeenCalledWith(
+      "/admin/reports?status=pending&since=2026-12-02T11%3A00%3A00.000Z&limit=100",
+    );
+
+    await expect(reportsApi.getNewReports({}, null)).resolves.toEqual([]);
+    expect(api).toHaveBeenCalledTimes(1);
+  });
 });

@@ -90,7 +90,10 @@ export function toQueueSearch(query: ReportQuery, cursor?: string | null) {
   return params;
 }
 
-export type ReportsApi = Pick<ModerationService, "getReports" | "getSectionCounts">;
+export type ReportsApi = Pick<
+  ModerationService,
+  "getReports" | "getNewReports" | "markNewReportsSeen" | "getSectionCounts"
+>;
 
 export function createReportsApi(api: ApiClient): ReportsApi {
   return {
@@ -101,11 +104,20 @@ export function createReportsApi(api: ApiClient): ReportsApi {
         reports: page.reports.map((report) => toReport(report, now)),
         total: page.total,
         openCount: page.open_count,
-        newReportsCount: 0,
         dateLabel: formatDate(new Date(now)),
         nextCursor: page.next_cursor,
+        newestAt: page.reports[0]?.created_at ?? new Date(now).toISOString(),
       };
     },
+    async getNewReports(query, since) {
+      if (!since) return [];
+      const search = toQueueSearch(query);
+      search.set("since", since);
+      search.set("limit", "100");
+      const page = await api<ApiQueuePage>(`/admin/reports?${search}`);
+      return page.reports.map((report) => report.report_id);
+    },
+    async markNewReportsSeen() {},
     async getSectionCounts() {
       const page = await api<ApiQueuePage>("/admin/reports?status=pending,in_review&limit=1");
       return { reports: page.open_count };

@@ -19,7 +19,7 @@ import type {
   UserProfile,
 } from "@/types/moderation";
 
-import { AuthError, type ModerationService } from "./types";
+import { AuthError, type ModerationService, type ReportQuery } from "./types";
 
 // servicio en memoria con los datos del diseno; permite recorrer la app sin backend.
 // los cambios (tomar casos, restaurar cuentas...) duran hasta recargar la pagina
@@ -122,6 +122,14 @@ export function createMockModerationService({ latencyMs = 0 }: MockOptions = {})
   };
 
   const findReport = (reportId: string) => state.reports.find((report) => report.id === reportId);
+  const matching = (query: ReportQuery) =>
+    state.reports.filter(
+      (report) =>
+        (!query.status || report.status === query.status) &&
+        (!query.contentType || report.contentType === query.contentType) &&
+        (!query.reason || report.reason === query.reason) &&
+        (!query.assignedToMe || report.assignee === me()),
+    );
   const findUserByHandle = (handle: string) => state.users.find((user) => user.handle === handle);
   const codeOf = (reportId: string) => {
     const index = state.reports.findIndex((report) => report.id === reportId);
@@ -195,21 +203,20 @@ export function createMockModerationService({ latencyMs = 0 }: MockOptions = {})
     },
 
     async getReports(query) {
-      const filtered = state.reports.filter(
-        (report) =>
-          (!query.status || report.status === query.status) &&
-          (!query.contentType || report.contentType === query.contentType) &&
-          (!query.reason || report.reason === query.reason) &&
-          (!query.assignedToMe || report.assignee === me()),
-      );
+      const filtered = matching(query);
       return {
         reports: filtered,
         total: filtered.length,
         openCount: state.reports.filter((report) => report.status !== "resolved").length,
-        newReportsCount: state.reports.filter((report) => report.isNew).length,
         dateLabel: "8 Nov 2026",
         nextCursor: null,
+        newestAt: null,
       };
+    },
+    async getNewReports(query) {
+      return matching(query)
+        .filter((report) => report.isNew)
+        .map((report) => report.id);
     },
     async markNewReportsSeen() {
       state.reports.forEach((report) => (report.isNew = false));

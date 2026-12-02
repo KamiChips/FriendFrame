@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import { useSearchParams } from "react-router";
 
 import { useMarkNewReportsSeen } from "@/api/mutations";
-import { reportsQuery, sectionCountsQuery } from "@/api/queries";
+import { newReportsQuery, reportsQuery, sectionCountsQuery } from "@/api/queries";
 import { Chip } from "@/components/common/Chip";
 import { StatePanel } from "@/components/common/Feedback";
 import { FilterSelect } from "@/components/common/FilterSelect";
@@ -25,8 +25,9 @@ export default function ReportsPage() {
   const [params, setParams] = useSearchParams();
   const search = parseSearch(reportsSearchSchema, params);
   // mientras llega la nueva consulta se siguen viendo los resultados anteriores
+  const reportQuery = toReportQuery(search);
   const reports = useInfiniteQuery({
-    ...reportsQuery(toReportQuery(search)),
+    ...reportsQuery(reportQuery),
     placeholderData: keepPreviousData,
   });
   const firstPage = reports.data?.pages[0];
@@ -36,7 +37,12 @@ export default function ReportsPage() {
 
   const highlightedIds = search.highlight?.split(",") ?? [];
   const openCount = firstPage?.openCount ?? counts?.reports ?? 0;
-  const newCount = firstPage?.newReportsCount ?? 0;
+  const newReports = useQuery({
+    ...newReportsQuery(reportQuery, firstPage?.newestAt ?? null),
+    enabled: reports.isSuccess,
+  });
+  const newIds = newReports.data ?? [];
+  const newCount = newIds.length;
 
   // cambiar un filtro descarta el aviso de la ultima accion
   const update = (changes: Partial<ReportsSearch>) =>
@@ -44,7 +50,6 @@ export default function ReportsPage() {
 
   const showNewReports = () => {
     // los nuevos siguen resaltados despues de incorporarse
-    const newIds = loadedReports.filter((report) => report.isNew).map((report) => report.id);
     markSeen.mutate(undefined, {
       onSuccess: () =>
         update({

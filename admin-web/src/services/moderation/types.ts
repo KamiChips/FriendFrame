@@ -64,9 +64,9 @@ export interface ReportPage {
   // reportes que cumplen los filtros, no solo los de esta pagina
   total: number;
   openCount: number;
-  newReportsCount: number;
   dateLabel: string;
   nextCursor: string | null;
+  newestAt: string | null;
 }
 
 export interface UserQuery {
@@ -107,6 +107,7 @@ export interface ModerationService {
   getDashboard(): Promise<DashboardData>;
 
   getReports(query: ReportQuery, cursor?: string | null): Promise<ReportPage>;
+  getNewReports(query: ReportQuery, since: string | null): Promise<string[]>;
   markNewReportsSeen(): Promise<void>;
   // null si el reporte no existe
   getReport(reportId: string): Promise<ReportDetail | null>;

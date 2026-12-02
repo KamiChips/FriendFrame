@@ -25,9 +25,9 @@ const page = (reports: Report[], nextCursor: string | null = null): ReportPage =
   reports,
   total: 3,
   openCount: 3,
-  newReportsCount: 0,
   dateLabel: "2 Dec 2026",
   nextCursor,
+  newestAt: "2026-12-02T12:00:00Z",
 });
 
 describe("cola de reportes conectada", () => {
@@ -86,5 +86,25 @@ describe("cola de reportes conectada", () => {
     expect(within(table).getByText("@user_a")).toBeInTheDocument();
     expect(getReports).toHaveBeenCalledWith(expect.anything(), "c-2");
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+  });
+
+  test("los reportes nuevos se avisan y al hacer clic aparecen arriba", async () => {
+    const reports = vi.spyOn(moderation, "getReports").mockResolvedValue(page([report("viejo")]));
+    const getNewReports = vi.spyOn(moderation, "getNewReports").mockResolvedValue(["nuevo"]);
+    const { user } = renderApp("/reports");
+
+    const banner = await screen.findByRole("button", { name: /1 new report — click to view/ });
+    expect(getNewReports).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "pending" }),
+      "2026-12-02T12:00:00Z",
+    );
+
+    reports.mockResolvedValue(page([report("nuevo"), report("viejo")]));
+    getNewReports.mockResolvedValue([]);
+    await user.click(banner);
+
+    expect(await screen.findByText("1 new report added · Queue updated")).toBeInTheDocument();
+    const rows = within(await screen.findByRole("table")).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("@user_nuevo");
   });
 });
