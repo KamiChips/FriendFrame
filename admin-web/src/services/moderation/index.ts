@@ -3,6 +3,7 @@ import { createMockModerationService } from "./mock";
 import { createReportDetailApi } from "./report-detail-api";
 import { createReportsApi } from "./reports-api";
 import { createSessionService } from "./session";
+import { createUsersApi } from "./users-api";
 import type { ModerationService } from "./types";
 
 export type * from "./types";
@@ -18,6 +19,7 @@ export const moderation: ModerationService = supabase
       ...createSessionService(supabase.auth, api),
       ...createReportsApi(api),
       ...createReportDetailApi(api),
+      ...createUsersApi(api),
     }
   : mock;
 

@@ -39,6 +39,11 @@ export default function ReportDetailPage() {
   const author = content.author.handle;
   const { data: authorId } = useQuery(userIdByHandleQuery(author));
   const authorHref = authorId ? `/users/${authorId}` : undefined;
+  const { data: reporterId } = useQuery({
+    ...userIdByHandleQuery(report.reporterHandle),
+    enabled: report.reporterHandle.startsWith("@"),
+  });
+  const reporterHref = reporterId ? `/users/${reporterId}` : undefined;
 
   const contentLabel = contentTypes[report.contentType].label;
   const isInReview = report.status === "in_review";
@@ -76,6 +81,7 @@ export default function ReportDetailPage() {
       contentType={report.contentType}
       content={content}
       reporterHandle={report.reporterHandle}
+      reporterHref={reporterHref}
       statement={report.statement}
       isRevealing={reveal.isPending}
       onReveal={() => reveal.mutate(report.id)}

@@ -128,7 +128,7 @@ export interface ModerationService {
   findUserIdByHandle(handle: string): Promise<string | null>;
   // las notas explican al equipo por que se restauro
   restoreAccount(userId: string, notes: string): Promise<void>;
-  restoreContent(userId: string, contentId: string): Promise<void>;
+  restoreContent(userId: string, contentId: string, notes?: string): Promise<void>;
 
   getAuditLog(query: AuditQuery): Promise<AuditPage>;
 

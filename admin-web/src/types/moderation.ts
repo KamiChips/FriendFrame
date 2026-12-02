@@ -138,8 +138,8 @@ export interface ActiveSanction {
   until?: string;
   appliedBy: string;
   appliedAt: string;
-  reportId: string;
-  reportCode: string;
+  reportId?: string;
+  reportCode?: string;
 }
 
 export interface ProfileCounter {
@@ -167,11 +167,13 @@ export interface TimelineEvent {
 export interface HiddenContent {
   id: string;
   contentType: ContentType;
-  reportId: string;
-  reportCode: string;
-  profileOwnerHandle: string;
+  reportId?: string;
+  reportCode?: string;
+  profileOwnerHandle: string | null;
   // fecha ya formateada, como "8 nov 2026"
   hiddenAt: string;
+  hiddenBy?: string | null;
+  excerpt?: string | null;
   mediaUrl?: string | null;
 }
 

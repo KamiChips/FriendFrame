@@ -23,6 +23,7 @@ export interface EvidenceCardProps {
   contentType: ContentType;
   content: ReportedContent;
   reporterHandle: string;
+  reporterHref?: string;
   statement: string;
   isRevealing?: boolean;
   onReveal: () => void;
@@ -34,6 +35,7 @@ export function EvidenceCard({
   contentType,
   content,
   reporterHandle,
+  reporterHref,
   statement,
   isRevealing,
   onReveal,
@@ -146,7 +148,16 @@ export function EvidenceCard({
       )}
 
       <figure className="flex flex-col gap-[7px] rounded-[10px] bg-soft p-3.5">
-        <figcaption className="text-xs text-muted-foreground">REPORTED BY {reporterHandle}</figcaption>
+        <figcaption className="text-xs text-muted-foreground">
+          REPORTED BY{" "}
+          {reporterHref ? (
+            <Link to={reporterHref} className={link}>
+              {reporterHandle}
+            </Link>
+          ) : (
+            reporterHandle
+          )}
+        </figcaption>
         <blockquote className="text-base">“{statement}”</blockquote>
       </figure>
     </Card>

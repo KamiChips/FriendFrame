@@ -67,8 +67,9 @@ export const useRestoreAccount = () =>
   );
 
 export const useRestoreContent = () =>
-  useModerationMutation(({ userId, contentId }: { userId: string; contentId: string }) =>
-    moderation.restoreContent(userId, contentId),
+  useModerationMutation(
+    ({ userId, contentId, notes }: { userId: string; contentId: string; notes?: string }) =>
+      moderation.restoreContent(userId, contentId, notes),
   );
 
 export const useAddMember = () =>
