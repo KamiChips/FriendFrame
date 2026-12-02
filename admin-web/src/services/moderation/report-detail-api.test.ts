@@ -117,4 +117,23 @@ describe("adaptador del detalle", () => {
   test("el código corto sale del id", () => {
     expect(reportCode("abcdef12-3456")).toBe("FF-ABCDEF12");
   });
+
+  test("resolveReport envía la acción con suspend_days y sin notas vacías", async () => {
+    const api = vi.fn(async () => ({ report_id: ID, status: "resolved", closed_count: 3 }));
+    const service = createReportDetailApi(api as unknown as ApiClient);
+
+    await expect(
+      service.resolveReport(ID, { action: "suspend", suspensionDays: 3, notes: "  " }),
+    ).resolves.toEqual({ closedCount: 3 });
+    expect(api).toHaveBeenCalledWith(`/admin/reports/${ID}/actions`, {
+      method: "POST",
+      body: { action: "suspend", suspend_days: 3 },
+    });
+
+    await service.resolveReport(ID, { action: "ban", notes: " Acoso repetido " });
+    expect(api).toHaveBeenLastCalledWith(`/admin/reports/${ID}/actions`, {
+      method: "POST",
+      body: { action: "ban", notes: "Acoso repetido" },
+    });
+  });
 });

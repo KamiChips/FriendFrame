@@ -15,6 +15,17 @@ export const sessionNotices = {
 
 export type SessionNotice = keyof typeof sessionNotices;
 
+export const resolutionErrors: Record<string, string> = {
+  NOT_ASSIGNED: "This case is assigned to someone else",
+  ALREADY_RESOLVED: "This report was already resolved",
+  CANNOT_SANCTION_SELF: "You can't sanction yourself",
+  CANNOT_SANCTION_MODERATOR: "Only an admin can sanction a moderator",
+  CANNOT_SANCTION_ADMIN: "Admins can't be sanctioned from the panel",
+  ALREADY_BANNED: "This account is already banned",
+  INVALID_ACTION_FOR_TARGET: "That action doesn't apply to this content",
+  AUTHOR_NOT_FOUND: "The author's account no longer exists",
+};
+
 export type ErrorKind = "forbidden" | "not-found" | "unexpected";
 
 // textos de las paginas de error

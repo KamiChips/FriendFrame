@@ -124,6 +124,7 @@ export default function ReportDetailPage() {
           </div>
           <ResolutionPanel
             authorHandle={author}
+            contentType={report.contentType}
             otherPendingCount={otherPendingCount}
             referenceDate={today}
             isSubmitting={resolve.isPending}

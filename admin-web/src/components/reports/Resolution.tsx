@@ -8,7 +8,7 @@ import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { resolutionActions, suspensionDurations } from "@/constants/sanctions";
+import { actionsFor, resolutionActions, suspensionDurations } from "@/constants/sanctions";
 import { addDays, countLabel, formatDate } from "@/lib/format";
 import { closingNotice } from "@/lib/summaries";
 import { cn } from "@/lib/utils";
@@ -18,10 +18,11 @@ import {
   type ResolutionValues,
   resolutionSchema,
 } from "@/schemas/forms";
-import type { Resolution } from "@/types/moderation";
+import type { ContentType, Resolution } from "@/types/moderation";
 
 export interface ResolutionPanelProps {
   authorHandle: string;
+  contentType: ContentType;
   // otros reportes pendientes del mismo contenido que se cerraran junto con este
   otherPendingCount: number;
   // dia desde el que se cuenta la suspension
@@ -33,6 +34,7 @@ export interface ResolutionPanelProps {
 // formulario para resolver un caso; las reglas viven en resolutionSchema
 export function ResolutionPanel({
   authorHandle,
+  contentType,
   otherPendingCount,
   referenceDate,
   isSubmitting,
@@ -78,7 +80,7 @@ export function ResolutionPanel({
               }}
               className="gap-[3px]"
             >
-              {resolutionActions.map((option) => {
+              {actionsFor(contentType).map((option) => {
                 const isSelected = option.key === field.value;
                 const id = `action-${option.key}`;
                 return (

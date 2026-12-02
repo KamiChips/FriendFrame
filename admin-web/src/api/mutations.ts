@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { actionFailedToast } from "@/constants/feedback";
+import { actionFailedToast, resolutionErrors } from "@/constants/feedback";
+import { ApiError } from "@/services/api/client";
 import { CaseTakenError, type Credentials, moderation } from "@/services/moderation";
 import type { Resolution, TeamRole } from "@/types/moderation";
 
@@ -40,10 +41,23 @@ export function useTakeCase() {
 export const useRevealEvidence = () =>
   useModerationMutation((reportId: string) => moderation.revealEvidence(reportId));
 
-export const useResolveReport = () =>
-  useModerationMutation(({ reportId, resolution }: { reportId: string; resolution: Resolution }) =>
-    moderation.resolveReport(reportId, resolution),
-  );
+export function useResolveReport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reportId, resolution }: { reportId: string; resolution: Resolution }) =>
+      moderation.resolveReport(reportId, resolution),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    onError: (error) => {
+      const message = error instanceof ApiError ? resolutionErrors[error.code] : undefined;
+      if (message) {
+        toast.error(message);
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        return;
+      }
+      toast.error(actionFailedToast.title, { description: actionFailedToast.message });
+    },
+  });
+}
 
 export const useMarkNewReportsSeen = () => useModerationMutation(() => moderation.markNewReportsSeen());
 

@@ -126,7 +126,10 @@ export function toReportDetail(report: ApiReportDetail, revealed: boolean): Repo
   };
 }
 
-export type ReportDetailApi = Pick<ModerationService, "getReport" | "takeCase" | "revealEvidence">;
+export type ReportDetailApi = Pick<
+  ModerationService,
+  "getReport" | "takeCase" | "revealEvidence" | "resolveReport"
+>;
 
 export function createReportDetailApi(api: ApiClient): ReportDetailApi {
   const revealed = new Set<string>();
@@ -154,6 +157,21 @@ export function createReportDetailApi(api: ApiClient): ReportDetailApi {
     },
     async revealEvidence(reportId) {
       revealed.add(reportId);
+    },
+    async resolveReport(reportId, resolution) {
+      const notes = resolution.notes.trim();
+      const result = await api<{ closed_count: number }>(
+        `/admin/reports/${encodeURIComponent(reportId)}/actions`,
+        {
+          method: "POST",
+          body: {
+            action: resolution.action,
+            ...(notes ? { notes } : {}),
+            ...(resolution.action === "suspend" ? { suspend_days: resolution.suspensionDays } : {}),
+          },
+        },
+      );
+      return { closedCount: result.closed_count };
     },
   };
 }
