@@ -2,10 +2,12 @@ import { Router, type RequestHandler } from 'express';
 import type { Database } from '../../db/with-user.js';
 import type { RequireRole } from '../../middleware/require-role.js';
 import type { EvidenceReader } from '../../services/evidence-reader.js';
+import { auditRouter } from './audit.js';
 import { meRouter } from './me.js';
 import { reportActionsRouter } from './report-actions.js';
 import { reportDetailRouter } from './report-detail.js';
 import { adminReportsRouter } from './reports.js';
+import { rolesRouter } from './roles.js';
 import { adminUsersRouter } from './users.js';
 import { metricsRouter } from './metrics.js';
 
@@ -33,6 +35,8 @@ export function adminRouter({
     router.use(reportActionsRouter({ db }));
     router.use(adminUsersRouter({ db, evidence }));
     router.use(metricsRouter({ db }));
+    router.use(auditRouter({ db, requireRole }));
+    router.use(rolesRouter({ db, requireRole }));
 
     return router;
 }

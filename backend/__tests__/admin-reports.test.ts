@@ -103,7 +103,7 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
         const { rows } = await pool.query<{ report_id: string }>(
             `INSERT INTO public.reports
                 (reporter_id, target_type, target_id, reason, status, assigned_to, created_at, resolved_at)
-             VALUES ($1, $2, $3, 'spam', $4, $5, $6, CASE WHEN $7 THEN now() END)
+             VALUES ($1, $2, $3, 'spam', $4, $5, $6, CASE WHEN $7 THEN $6::timestamptz + interval '1 hour' END)
              RETURNING report_id`,
             [
                 values.reporter,
@@ -139,7 +139,7 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
             reporter: R1,
             type: 'post',
             target: P1,
-            at: '2026-11-01T10:00:00Z',
+            at: '2030-11-01T10:00:00Z',
         });
         await report('p1_r2', {
             reporter: R2,
@@ -147,14 +147,14 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
             target: P1,
             status: 'in_review',
             assigned: MOD,
-            at: '2026-11-02T10:00:00Z',
+            at: '2030-11-02T10:00:00Z',
         });
         await report('p2_r1', {
             reporter: R1,
             type: 'post',
             target: P2,
             status: 'resolved',
-            at: '2026-11-03T10:00:00Z',
+            at: '2030-11-03T10:00:00Z',
         });
         await report('profile_r2', {
             reporter: R2,
@@ -162,13 +162,13 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
             target: AUTHOR,
             assigned: OTHER_MOD,
             status: 'in_review',
-            at: '2026-11-04T10:00:00.123456Z',
+            at: '2030-11-04T10:00:00.123456Z',
         });
         await report('profile_r1', {
             reporter: R1,
             type: 'profile',
             target: AUTHOR,
-            at: '2026-11-04T10:00:00.123456Z',
+            at: '2030-11-04T10:00:00.123456Z',
         });
     });
 
@@ -211,7 +211,7 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
     });
 
     it('since → solo los creados después', async () => {
-        const res = await getAll('?since=2026-11-03T12:00:00Z');
+        const res = await getAll('?since=2030-11-03T12:00:00Z');
         expect(mine(res.body.reports).sort()).toEqual(
             [ids.profile_r1, ids.profile_r2].sort()
         );
@@ -226,7 +226,7 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
         const seen: string[] = [];
         let cursor: string | null = null;
         do {
-            const qs: string = `?since=2026-10-31T00:00:00Z&limit=2${cursor ? `&cursor=${cursor}` : ''}`;
+            const qs: string = `?since=2030-10-31T00:00:00Z&limit=2${cursor ? `&cursor=${cursor}` : ''}`;
             const res = await get(qs);
             expect(res.status).toBe(200);
             seen.push(...mine(res.body.reports));
@@ -285,7 +285,7 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
     });
 
     it('total respeta los filtros y open_count cuenta pendientes y en revisión', async () => {
-        const since = '2026-10-31T00:00:00Z';
+        const since = '2030-10-31T00:00:00Z';
         const resolved = await get(`?since=${since}&status=resolved`);
         const { rows } = await pool.query<{
             resolved: number;
