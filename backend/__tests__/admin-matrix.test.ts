@@ -11,6 +11,7 @@ const MATRIX: Record<string, StaffRole> = {
     'GET /me': 'moderator',
     'GET /metrics': 'moderator',
     'GET /audit': 'admin',
+    'GET /roles': 'admin',
     'POST /roles': 'admin',
     'DELETE /roles/:userId': 'admin',
     'GET /reports': 'moderator',

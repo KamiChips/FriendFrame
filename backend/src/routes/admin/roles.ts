@@ -29,6 +29,26 @@ const UPSERT_ROLE_SQL = `
 
 const DELETE_ROLE_SQL = 'DELETE FROM public.user_roles WHERE user_id = $1';
 
+const TEAM_SQL = `
+    SELECT r.user_id, u.username, u.full_name, u.profile_pic, r.role, r.granted_at,
+           granter.username AS granted_by_username,
+           count(*) FILTER (WHERE r.role = 'admin') OVER () AS admin_count
+    FROM public.user_roles r
+    JOIN public.users u ON u.user_id = r.user_id
+    LEFT JOIN public.users granter ON granter.user_id = r.granted_by
+    ORDER BY CASE r.role WHEN 'admin' THEN 0 ELSE 1 END, u.username`;
+
+interface TeamRow {
+    user_id: string;
+    username: string;
+    full_name: string;
+    profile_pic: string | null;
+    role: StaffRole;
+    granted_at: Date;
+    granted_by_username: string | null;
+    admin_count: string;
+}
+
 async function adminIds(tx: Queryable) {
     const { rows } = await tx.query<{ user_id: string }>(LOCK_ADMINS_SQL);
     return rows.map((row) => row.user_id);
@@ -56,6 +76,36 @@ export function rolesRouter({
     requireRole: RequireRole;
 }): Router {
     const router = Router();
+
+    router.get('/roles', requireRole('admin'), async (req, res, next) => {
+        const actorId = req.user!.id;
+        try {
+            const rows = await db.withSystem(async (tx) => {
+                const { rows } = await tx.query<TeamRow>(TEAM_SQL);
+                return rows;
+            });
+
+            res.json({
+                members: rows.map((row) => ({
+                    user_id: row.user_id,
+                    username: row.username,
+                    full_name: row.full_name,
+                    avatar_url: row.profile_pic,
+                    role: row.role,
+                    granted_by: row.granted_by_username
+                        ? { username: row.granted_by_username }
+                        : null,
+                    granted_at: row.granted_at.toISOString(),
+                    is_self: row.user_id === actorId,
+                    is_last_admin:
+                        row.role === 'admin' && Number(row.admin_count) === 1,
+                })),
+                generated_at: new Date().toISOString(),
+            });
+        } catch (error) {
+            next(error);
+        }
+    });
 
     router.post('/roles', requireRole('admin'), async (req, res, next) => {
         const body = grantBody.safeParse(req.body);

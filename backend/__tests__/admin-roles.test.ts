@@ -33,7 +33,10 @@ describe('bitácora y roles sin base', () => {
         }),
     });
 
-    it('un moderador no ve la bitácora ni cambia roles', async () => {
+    it('un moderador no ve la bitácora, el equipo ni cambia roles', async () => {
+        expect(
+            (await request(app).get('/admin/roles').set(as(MOD))).status
+        ).toBe(403);
         expect(
             (await request(app).get('/admin/audit').set(as(MOD))).status
         ).toBe(403);
@@ -268,5 +271,55 @@ describe.skipIf(!url)('bitácora y roles (Postgres)', () => {
             .get(`/admin/audit?moderator_id=${ADMIN}`)
             .set(as(ADMIN));
         expect(seen.length).toBe(Math.min(all.body.total, 100));
+    });
+
+    it('GET /admin/roles: admins primero, luego por username, sin correo', async () => {
+        const id = await newUser();
+        await grant(id, 'moderator');
+
+        const res = await request(app).get('/admin/roles').set(as(ADMIN));
+        expect(res.status).toBe(200);
+        const members: {
+            user_id: string;
+            username: string;
+            role: string;
+            is_self: boolean;
+        }[] = res.body.members;
+
+        const firstModerator = members.findIndex((m) => m.role === 'moderator');
+        expect(
+            members.slice(0, firstModerator).every((m) => m.role === 'admin')
+        ).toBe(true);
+        const mods = members.slice(firstModerator).map((m) => m.username);
+        expect([...mods].sort()).toEqual(mods);
+
+        expect(members.find((m) => m.user_id === ADMIN)?.is_self).toBe(true);
+        expect(members.find((m) => m.user_id === id)).toMatchObject({
+            role: 'moderator',
+            granted_by: { username: 'roles_admin' },
+            is_self: false,
+            is_last_admin: false,
+        });
+        expect(JSON.stringify(res.body)).not.toMatch(/@test\.local|email/);
+        await revoke(id);
+    });
+
+    it('con un solo admin → is_last_admin = true en esa fila', async () => {
+        const { rows } = await pool.query(
+            "DELETE FROM public.user_roles WHERE role = 'admin' AND user_id <> $1 RETURNING user_id, role::text, granted_by",
+            [ADMIN]
+        );
+        savedRoles = rows;
+
+        const res = await request(app).get('/admin/roles').set(as(ADMIN));
+        const admins = res.body.members.filter(
+            (m: { role: string }) => m.role === 'admin'
+        );
+        expect(admins).toHaveLength(1);
+        expect(admins[0]).toMatchObject({
+            user_id: ADMIN,
+            is_last_admin: true,
+            is_self: true,
+        });
     });
 });
