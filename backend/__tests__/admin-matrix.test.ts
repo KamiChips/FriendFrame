@@ -11,6 +11,7 @@ const MATRIX: Record<string, StaffRole> = {
     'GET /me': 'moderator',
     'GET /metrics': 'moderator',
     'GET /reports': 'moderator',
+    'POST /reports/:id/claim': 'moderator',
 };
 
 type Persona =

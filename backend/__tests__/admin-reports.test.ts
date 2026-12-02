@@ -271,12 +271,21 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
     });
 
     it('total respeta los filtros y open_count cuenta pendientes y en revisión', async () => {
-        const all = await get('?since=2026-10-31T00:00:00Z');
-        const resolved = await get(
-            '?since=2026-10-31T00:00:00Z&status=resolved'
+        const since = '2026-10-31T00:00:00Z';
+        const resolved = await get(`?since=${since}&status=resolved`);
+        const { rows } = await pool.query<{
+            resolved: number;
+            open: number;
+        }>(
+            `SELECT
+                count(*) FILTER (WHERE status = 'resolved' AND created_at > $1)::int AS resolved,
+                count(*) FILTER (WHERE status IN ('pending', 'in_review'))::int AS open
+             FROM public.reports`,
+            [since]
         );
-        expect(all.body.total).toBeGreaterThanOrEqual(5);
-        expect(resolved.body.total).toBe(1);
-        expect(all.body.open_count).toBeGreaterThanOrEqual(4);
+
+        expect(resolved.body.total).toBe(rows[0]!.resolved);
+        expect(resolved.body.open_count).toBe(rows[0]!.open);
+        expect(resolved.body.total).toBeGreaterThanOrEqual(1);
     });
 });
