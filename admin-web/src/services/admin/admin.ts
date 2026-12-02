@@ -42,7 +42,7 @@ export function toDashboardMetrics(m: AdminMetrics): Metric[] {
       label: "Open reports",
       value: String(m.open_reports.total),
       icon: "flag",
-      caption: "${m.open_reports.pending} pending · ${m.open_reports.in_review} in review",
+      caption: `${m.open_reports.pending} pending · ${m.open_reports.in_review} in review`,
     },
     {
       id: "suspended",
