@@ -390,8 +390,108 @@ La parte de Key Vault solo funciona **después** de que el CI creó el Key Vault
 
 ---
 
+## 12. Migración de la base de datos desde Supabase (F0-04)
+
+La app móvil nació sobre Supabase. Esta sección explica cómo se copia su base (schema `public` + datos) a Azure PostgreSQL y cómo repetirlo.
+
+### Archivos
+
+| Archivo                                   | Qué hace                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `sql/001_app_users.sql`                   | Roles `authenticated`, `app_system` y `app_user`. Se corre **una vez** al crear el servidor (no lo corre el script) |
+| `sql/002_supabase_compat.sql`             | Schema `auth`, función `auth.uid()` y rol `anon`, para que las policies de Supabase funcionen sin cambios           |
+| `sql/003_drop_supabase_auth_triggers.sql` | Quita `handle_new_user()` y `sync_email_confirmation_status()` (ver abajo)                                          |
+| `sql/004_grants.sql`                      | Permisos de `authenticated`, `anon` y `app_system` sobre tablas y funciones                                         |
+| `sql/check_row_counts.sql`                | Conteo exacto de filas de las 14 tablas; se corre en ambas bases y se compara                                       |
+| `sql/migrate-from-supabase.ps1`           | Encadena todo lo anterior                                                                                           |
+
+### Cómo funciona `auth.uid()` en Azure
+
+En Supabase, PostgREST guarda los claims del JWT en la variable de sesión `request.jwt.claims` y `auth.uid()` lee el `sub`. En Azure recreamos la misma función, así que las 40 policies no cambian. El backend (F0-08, `withUser`) hace en cada transacción:
+
+```sql
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"<uuid del usuario>"}', true);
+```
+
+Sin claims, `auth.uid()` devuelve `NULL` y las policies que comparan contra el usuario no devuelven filas.
+
+### Correr la migración
+
+Requisitos: PowerShell 7 (`pwsh`), las herramientas cliente de PostgreSQL (si no están en el PATH, el script usa la versión más nueva de `C:\Program Files\PostgreSQL`), `az login` con acceso a Key Vault y Contributor en `rg-friendframe-dev`, y la contraseña de la base de Supabase.
+
+```powershell
+./infra/sql/migrate-from-supabase.ps1 -Mode data -SupabaseUrl "postgresql://postgres.<ref>@aws-1-us-west-2.pooler.supabase.com:5432/postgres"
+```
+
+- `-SupabaseUrl` es la cadena del **Session pooler** (Supabase → Connect) **sin contraseña**: ni `:[YOUR-PASSWORD]` ni un `:` suelto antes de la `@`, porque una contraseña vacía en la URL hace que se ignore `PGPASSWORD`.
+- La contraseña de Supabase se pide con asteriscos; la de Azure se lee de Key Vault.
+- El script abre el firewall para tu IP al inicio, lo **cierra al final aunque falle** y borra el dump de datos de `.migration/`.
+
+| Modo         | Cuándo                                                   | Qué hace                                                                   |
+| ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `-Mode full` | Base de Azure **vacía** (servidor nuevo u otro ambiente) | Schema + `002` + `003` + `004` + datos. Se niega a correr si ya hay tablas |
+| `-Mode data` | El schema ya existe                                      | `TRUNCATE` de las 14 tablas + carga de datos, en una sola transacción      |
+
+> ⚠️ **`-Mode data` reemplaza los datos de Azure con los de Supabase.** Solo sirve mientras Supabase sea la fuente de verdad. En cuanto el backend escriba en Azure, **no lo vuelvas a correr**: borraría lo nuevo.
+
+El `TRUNCATE` usa una lista fija de las 14 tablas de Supabase (no "todas las de `public`") y va sin `CASCADE`: si una tabla propia de Azure apunta a ellas, el script falla en vez de vaciarla.
+
+### Qué esperar
+
+- Al final, los 14 conteos `tabla|filas` y `Migración terminada`. Si no coinciden, el script muestra la diferencia y falla; casi siempre es porque la app escribió en Supabase durante la migración. Vuelve a correrlo.
+- **Warning normal:** `pg_dump: warning: there are circular foreign-key constraints on this table: comments`. Es la llave de `comments.parent_comment_id` hacia la misma tabla. No pasa nada: cada tabla se carga con un solo `COPY` y Postgres revisa las llaves al terminar la sentencia. No uses `--disable-triggers` (además requiere superusuario).
+
+### Diferencias con Supabase (a propósito)
+
+| En Supabase                                   | En Azure                            | Por qué                                                                                                                                                                                                   |
+| --------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 24 funciones en `public`                      | 22                                  | `handle_new_user()` y `sync_email_confirmation_status()` se disparaban con triggers de `auth.users`, que no existe en Azure. Crear la fila en `public.users` y sincronizar `email_confirmed_at` pasa al backend (registro / verificación de correo) |
+| 50 policies                                   | 40                                  | Las otras 10 son de `storage.objects` (buckets `post-images`, `profile-pictures`). Las imágenes van a Blob Storage (F0-05) y el acceso lo controla el backend                                              |
+| Schemas `auth`, `storage`, `graphql`, `vault` | Solo `auth` (mínimo)                | No se migran usuarios, contraseñas ni tokens de Supabase: `auth.users` se queda allá                                                                                                                       |
+| `anon` puede leer tablas                      | `permission denied`                 | Las 6 policies `read all` (`USING (true)`) aplican a cualquier rol con GRANT; lo público lo sirve el backend                                                                                               |
+| `EXECUTE` de funciones para `PUBLIC`          | Solo `authenticated` y `app_system` | Incluye los default privileges para funciones futuras                                                                                                                                                     |
+
+### Verificación (casos de test de F0-04)
+
+```sql
+-- 4) Ninguna tabla de public sin RLS → vacío
+SELECT relname FROM pg_class
+ WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND NOT relrowsecurity;
+
+-- 2) Un usuario solo ve lo suyo (ffadmin puede hacer SET ROLE authenticated, ver 004)
+BEGIN;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"<uuid>"}', true);
+SELECT count(*) FROM notifications;          -- solo las de ese usuario
+SELECT count(*) FROM get_home_feed('<uuid>'::uuid);
+ROLLBACK;
+
+-- 3) Sin claims → 0 filas; como anon → permission denied
+BEGIN; SET LOCAL ROLE authenticated; SELECT count(*) FROM notifications; ROLLBACK;
+BEGIN; SET LOCAL ROLE anon;          SELECT count(*) FROM users;         ROLLBACK;
+```
+
+El caso 1 (conteos iguales) lo hace el script.
+
+### Hallazgos de seguridad (fuera de F0-04)
+
+Se migraron tal cual estaban en Supabase; quedan para sus tareas:
+
+- **V-03.4:** la policy `"notifications: insert system"` tiene `WITH CHECK (true)`: cualquier usuario autenticado puede crear notificaciones para otro.
+- **V-02:** funciones como `get_home_feed(p_user_id)`, `get_inbox(p_user_id)` y `toggle_like(p_user_id, ...)` son `SECURITY DEFINER` y reciben el usuario como parámetro en vez de usar `auth.uid()`, así que un usuario puede pedir los datos de otro (IDOR).
+
+### Seguridad del proceso
+
+- El dump de datos solo vive en `.migration/` (en `.gitignore`) y el script lo borra al terminar. Nunca lo subas al repo ni a Blob.
+- `schema.sql` y `counts_*.txt` no tienen datos personales, pero también quedan fuera de git.
+- Si corres pasos a mano, al terminar: `./backend/scripts/db-access.ps1 close` y `Remove-Item Env:PGPASSWORD`.
+
+---
+
 ## Pendientes
 
+- [x] Migrar schema y datos de Supabase a Azure PostgreSQL (F0-04).
 - [x] Separar `enable_compute` en `enable_api` y `enable_database`.
 - [x] Cuota de App Service rechazada → API migrada a Container Apps.
 - [x] Script SQL para crear `app_user` (permisos mínimos) en Postgres.
