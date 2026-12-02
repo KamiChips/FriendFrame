@@ -32,6 +32,8 @@ blob-report/
 
 /docs/
 
+.migration/
+
 .DS_Store
 Thumbs.db
 *.log
