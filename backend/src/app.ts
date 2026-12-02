@@ -1,17 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
+import { authenticate, type VerifyToken } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { healthRouter, type HealthChecks } from './routes/health.js';
-import metricRouter from './routes/admin/metrics.js'
+import metricRouter from './routes/admin/metrics.js';
 
 export interface AppConfig {
     nodeEnv?: 'development' | 'test' | 'production';
     corsOrigins?: string[];
     health?: HealthChecks;
+    verifyToken?: VerifyToken;
+}
+
+export interface RouteDeps {
+    authenticate: RequestHandler;
 }
 
 export type AppDeps = AppConfig;
@@ -23,7 +29,7 @@ const LOCALHOST = /^http:\/\/localhost(:\d+)?$/;
 // y recibir las dependencias (base, blob) permite probarla con dobles.
 export function createApp(
     config: AppConfig = {},
-    registerRoutes?: (app: Express) => void
+    registerRoutes?: (app: Express, deps: RouteDeps) => void
 ) {
     // Si no se indica, se asume producción (lo más restrictivo).
     const nodeEnv = config.nodeEnv ?? 'production';
@@ -90,7 +96,7 @@ export function createApp(
     app.use(metricRouter);
 
     // Aquí se agregarán las rutas: /reports, /admin/...
-    registerRoutes?.(app);
+    registerRoutes?.(app, { authenticate: authenticate(config.verifyToken) });
 
     // Siempre al final: las rutas nuevas van antes de esta línea.
     app.use(errorHandler);

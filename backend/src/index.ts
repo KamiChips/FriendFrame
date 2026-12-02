@@ -9,9 +9,15 @@ const { env } = await import('./config/env.js');
 const { createApp } = await import('./app.js');
 const { createPool } = await import('./db/pool.js');
 const { createBlobClient, CONTAINERS } = await import('./services/blob.js');
+const { createSupabaseVerifier } = await import('./middleware/authenticate.js');
 
 const pool = createPool(env.DATABASE_URL);
 const blob = createBlobClient(env.BLOB_CONNECTION_STRING);
+
+if (!env.SUPABASE_URL) {
+    // eslint-disable-next-line no-console
+    console.warn('Falta SUPABASE_URL: las rutas protegidas responderán 503');
+}
 
 const app = createApp({
     nodeEnv: env.NODE_ENV,
@@ -21,6 +27,12 @@ const app = createApp({
         blob: () =>
             blob.getContainerClient(CONTAINERS.evidence).getProperties(),
     },
+    verifyToken: env.SUPABASE_URL
+        ? createSupabaseVerifier({
+              supabaseUrl: env.SUPABASE_URL,
+              jwtSecret: env.SUPABASE_JWT_SECRET,
+          })
+        : undefined,
 });
 
 const server = app.listen(env.PORT, () => {

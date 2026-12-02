@@ -1,7 +1,7 @@
 -- Up Migration
 
 CREATE TYPE public.report_target AS ENUM ('post', 'fragment', 'comment', 'message', 'profile');
-CREATE TYPE public.report_reason AS ENUM ('spam', 'scam', 'false_account', 'bullying', 'hate_speech', 'explicit_content');
+CREATE TYPE public.report_reason AS ENUM ('spam', 'scam', 'false account', 'bullying', 'hate speech', 'explicit content');
 CREATE TYPE public.report_status AS ENUM ('pending', 'in_review', 'resolved', 'dismissed');
 
 CREATE TABLE public.reports (
