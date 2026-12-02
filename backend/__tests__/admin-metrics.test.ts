@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest';
 const app = createApp({
     verifyToken: async (token) => ({ id: token.split(".")[0] ?? "" }),
     getStaffRole: async (userId) => (userId === "mod" ? "moderator" : null),
+    getAccountStatus: async () => ({ status: "active", suspendedUntil: null }),
 });
 const tokenFor = (userId: string) => ({ Authorization: `Bearer ${userId}.e30.firma` });
 const staff = tokenFor("mod");

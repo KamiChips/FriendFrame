@@ -4,7 +4,9 @@ import express, { type Express, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
+import type { GetAccountStatus } from './db/account-status.js';
 import type { GetStaffRole } from './db/staff-roles.js';
+import { checkAccountStatus } from './middleware/account-status.js';
 import { authenticate, type VerifyToken } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import {
@@ -21,10 +23,14 @@ export interface AppConfig {
     verifyToken?: VerifyToken;
     // Sin esta consulta nadie tiene rol: /admin responde 403
     getStaffRole?: GetStaffRole;
+    // Sin esta consulta las rutas con sesión responden 503
+    getAccountStatus?: GetAccountStatus;
 }
 
 export interface RouteDeps {
     authenticate: RequestHandler;
+    // Después de authenticate en toda ruta con sesión, salvo la que consulta el propio estado
+    checkAccountStatus: RequestHandler;
     requireRole: RequireRole;
 }
 
@@ -105,6 +111,7 @@ export function createApp(
 
     const deps: RouteDeps = {
         authenticate: authenticate(config.verifyToken),
+        checkAccountStatus: checkAccountStatus(config.getAccountStatus),
         requireRole: createRequireRole(config.getStaffRole ?? noStaffRole),
     };
 

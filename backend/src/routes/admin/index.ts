@@ -4,6 +4,7 @@ import metricsRouter from './metrics.js';
 
 export interface AdminRouterDeps {
     authenticate: RequestHandler;
+    checkAccountStatus: RequestHandler;
     requireRole: RequireRole;
 }
 
@@ -11,10 +12,11 @@ export interface AdminRouterDeps {
 // Las rutas solo para admins agregan requireRole('admin').
 export function adminRouter({
     authenticate,
+    checkAccountStatus,
     requireRole,
 }: AdminRouterDeps): Router {
     const router = Router();
-    router.use(authenticate, requireRole('moderator'));
+    router.use(authenticate, checkAccountStatus, requireRole('moderator'));
 
     router.use(metricsRouter);
 
