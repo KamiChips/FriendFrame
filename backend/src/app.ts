@@ -7,6 +7,7 @@ import { pinoHttp } from 'pino-http';
 import type { GetAccountStatus } from './db/account-status.js';
 import type { GetStaffRole } from './db/staff-roles.js';
 import type { Database } from './db/with-user.js';
+import type { EvidenceReader } from './services/evidence-reader.js';
 import { checkAccountStatus } from './middleware/account-status.js';
 import { authenticate, type VerifyToken } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -25,6 +26,7 @@ export interface AppConfig {
     getStaffRole?: GetStaffRole;
     getAccountStatus?: GetAccountStatus;
     db?: Database;
+    evidence?: EvidenceReader;
 }
 
 export interface RouteDeps {
@@ -122,7 +124,14 @@ export function createApp(
         requireRole: createRequireRole(config.getStaffRole ?? noStaffRole),
     };
 
-    app.use('/admin', adminRouter({ ...deps, db: config.db ?? noDatabase }));
+    app.use(
+        '/admin',
+        adminRouter({
+            ...deps,
+            db: config.db ?? noDatabase,
+            evidence: config.evidence,
+        })
+    );
 
     // Aquí se agregarán las demás rutas: /reports, ...
     registerRoutes?.(app, deps);
