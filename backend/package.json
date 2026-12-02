@@ -20,7 +20,8 @@
         "migrate": "node-pg-migrate -m migrations -d MIGRATION_DATABASE_URL --migrations-schema migrations --create-migrations-schema",
         "migrate:create": "node-pg-migrate create -m migrations -j sql --migration-filename-format utc",
         "migrate:up": "npm run migrate -- up",
-        "migrate:down": "npm run migrate -- down"
+        "migrate:down": "npm run migrate -- down",
+        "seed:admin": "tsx scripts/seed-admin.ts"
     },
     "dependencies": {
         "@azure/identity": "^4.14.1",

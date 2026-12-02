@@ -104,6 +104,20 @@ La API **no** usa `ffadmin`: usa `app_user`, que solo puede leer y escribir fila
 - `migrations/20261202000000000_baseline.sql` es el schema que se migró de Supabase. En Azure ya existe, así que la primera vez se marca sin ejecutarlo: `./scripts/migrate.ps1 up 1 --fake`. Después, `up` normal. El baseline no se revierte si la base tiene usuarios.
 - Toda tabla nueva en `public` hereda permisos de `authenticated` por los default privileges. Cada migración debe hacer `REVOKE` de lo que no necesite y activar RLS.
 
+### Primer admin del panel
+
+No hay ninguna ruta HTTP para crear admins: el primero se asigna con un script que solo funciona con la conexión de `ffadmin`. Los siguientes se otorgan desde el panel (`/admin/roles`).
+
+```powershell
+./scripts/db-access.ps1 open
+./scripts/seed-admin.ps1 -Email persona@cetys.edu.mx
+./scripts/db-access.ps1 close
+```
+
+- El usuario ya debe existir en `users`. Si no existe o ya es admin, el script termina con error y no cambia nada.
+- Si era moderador, pasa a admin.
+- En una base local: `MIGRATION_DATABASE_URL=<url> npm run seed:admin -- --email <correo>`.
+
 ## Estructura
 
 ```
