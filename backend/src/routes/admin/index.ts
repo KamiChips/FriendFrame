@@ -6,6 +6,7 @@ import { meRouter } from './me.js';
 import { reportActionsRouter } from './report-actions.js';
 import { reportDetailRouter } from './report-detail.js';
 import { adminReportsRouter } from './reports.js';
+import { adminUsersRouter } from './users.js';
 import metricsRouter from './metrics.js';
 
 export interface AdminRouterDeps {
@@ -30,6 +31,7 @@ export function adminRouter({
     router.use(adminReportsRouter({ db }));
     router.use(reportDetailRouter({ db, evidence }));
     router.use(reportActionsRouter({ db }));
+    router.use(adminUsersRouter({ db }));
     router.use(metricsRouter);
 
     return router;
