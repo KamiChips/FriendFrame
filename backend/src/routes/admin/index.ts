@@ -31,7 +31,7 @@ export function adminRouter({
     router.use(adminReportsRouter({ db }));
     router.use(reportDetailRouter({ db, evidence }));
     router.use(reportActionsRouter({ db }));
-    router.use(adminUsersRouter({ db }));
+    router.use(adminUsersRouter({ db, evidence }));
     router.use(metricsRouter);
 
     return router;

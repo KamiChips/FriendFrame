@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import type { Database, Queryable } from '../../db/with-user.js';
 import { HttpError, REPORT_TARGETS } from '../../helpers/resolve-target.js';
+import type { EvidenceReader } from '../../services/evidence-reader.js';
 import { logModerationAction } from '../../services/moderation-log.js';
 
 const userIdSchema = z.uuid();
@@ -139,6 +140,79 @@ const TOTAL_USERS_SQL = 'SELECT count(*)::int AS total FROM public.users';
 const likePattern = (text: string) =>
     `%${text.replace(/[!%_]/g, (char) => `!${char}`)}%`;
 
+const hiddenQuery = z.strictObject({
+    cursor: z.string().max(200).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+const hiddenCursor = z.object({
+    hiddenAt: z.string().min(1).max(64),
+    id: z.uuid(),
+});
+
+interface HiddenRow {
+    type: 'post' | 'fragment' | 'comment';
+    id: string;
+    hidden_at: Date;
+    cursor_ts: string;
+    text: string | null;
+    media: string | null;
+    owner_username: string | null;
+    hidden_by_id: string | null;
+    hidden_by_username: string | null;
+    report_id: string | null;
+}
+
+const HIDDEN_SQL = `
+    WITH hidden AS (
+        SELECT 'post'::public.report_target AS type, post_id AS id, hidden_at,
+               description AS text, media, account_owner_id AS owner_id
+        FROM public.posts WHERE author_id = $1 AND hidden_at IS NOT NULL
+        UNION ALL
+        SELECT 'fragment', fragment_id, hidden_at, content, NULL, account_owner_id
+        FROM public.fragments WHERE author_id = $1 AND hidden_at IS NOT NULL
+        UNION ALL
+        SELECT 'comment', comment_id, hidden_at, content, NULL, NULL
+        FROM public.comments WHERE user_id = $1 AND hidden_at IS NOT NULL
+    )
+    SELECT h.type, h.id, h.hidden_at, h.hidden_at::text AS cursor_ts, h.text, h.media,
+           owner.username AS owner_username,
+           moderator.user_id AS hidden_by_id, moderator.username AS hidden_by_username,
+           hide.report_id
+    FROM hidden h
+    LEFT JOIN public.users owner ON owner.user_id = h.owner_id
+    LEFT JOIN LATERAL (
+        SELECT a.moderator_id, a.report_id
+        FROM public.moderation_actions a
+        WHERE a.target_type = h.type AND a.target_id = h.id AND a.action = 'hide_content'
+        ORDER BY a.created_at DESC
+        LIMIT 1
+    ) hide ON true
+    LEFT JOIN public.users moderator ON moderator.user_id = hide.moderator_id
+    WHERE $2::timestamptz IS NULL OR (h.hidden_at, h.id) < ($2::timestamptz, $3::uuid)
+    ORDER BY h.hidden_at DESC, h.id DESC
+    LIMIT $4`;
+
+const USER_EXISTS_SQL = 'SELECT 1 FROM public.users WHERE user_id = $1';
+
+const EXCERPT_LENGTH = 140;
+
+const excerpt = (text: string | null) =>
+    text && text.length > EXCERPT_LENGTH
+        ? `${text.slice(0, EXCERPT_LENGTH - 1)}…`
+        : text;
+
+function decodeHiddenCursor(value: string | undefined) {
+    if (!value) return null;
+    const [hiddenAt, id] = Buffer.from(value, 'base64url')
+        .toString('utf8')
+        .split('|');
+    const parsed = hiddenCursor.safeParse({ hiddenAt, id });
+    return parsed.success && !Number.isNaN(Date.parse(parsed.data.hiddenAt))
+        ? parsed.data
+        : undefined;
+}
+
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 function toTimeline(row: TimelineRow) {
@@ -155,8 +229,10 @@ function toTimeline(row: TimelineRow) {
 
 export function adminUsersRouter({
     db,
+    evidence,
 }: {
     db: Pick<Database, 'withSystem'>;
+    evidence?: Pick<EvidenceReader, 'mediaUrl'>;
 }): Router {
     const router = Router();
 
@@ -288,6 +364,74 @@ export function adminUsersRouter({
                     ).length,
                 },
                 timeline: timeline.map(toTimeline),
+            });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/users/:id/hidden-content', async (req, res, next) => {
+        const userId = userIdSchema.safeParse(req.params.id);
+        const query = hiddenQuery.safeParse(req.query);
+        const cursor = query.success
+            ? decodeHiddenCursor(query.data.cursor)
+            : undefined;
+        if (!userId.success || !query.success || cursor === undefined) {
+            res.status(400).json({ error: 'VALIDATION_ERROR' });
+            return;
+        }
+        const { limit } = query.data;
+
+        try {
+            const rows = await db.withSystem(async (tx) => {
+                const exists = await tx.query(USER_EXISTS_SQL, [userId.data]);
+                if (!exists.rows[0]) return null;
+                const found = await tx.query<HiddenRow>(HIDDEN_SQL, [
+                    userId.data,
+                    cursor?.hiddenAt ?? null,
+                    cursor?.id ?? null,
+                    limit + 1,
+                ]);
+                return found.rows;
+            });
+
+            if (!rows) {
+                res.status(404).json({ error: 'NOT_FOUND' });
+                return;
+            }
+
+            const page = rows.slice(0, limit);
+            const last = page.at(-1);
+            const items = await Promise.all(
+                page.map(async (row) => ({
+                    type: row.type,
+                    id: row.id,
+                    hidden_at: row.hidden_at.toISOString(),
+                    excerpt: excerpt(row.text),
+                    media_url: evidence
+                        ? await evidence.mediaUrl(row.media).catch(() => null)
+                        : null,
+                    account_owner: row.owner_username
+                        ? { username: row.owner_username }
+                        : null,
+                    hidden_by: row.hidden_by_id
+                        ? {
+                              id: row.hidden_by_id,
+                              username: row.hidden_by_username,
+                          }
+                        : null,
+                    report_id: row.report_id,
+                }))
+            );
+
+            res.json({
+                items,
+                next_cursor:
+                    rows.length > limit && last
+                        ? Buffer.from(`${last.cursor_ts}|${last.id}`).toString(
+                              'base64url'
+                          )
+                        : null,
             });
         } catch (error) {
             next(error);

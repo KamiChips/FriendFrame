@@ -9,6 +9,7 @@ import { CONTAINERS } from './blob.js';
 export const SAS_TTL_MS = 15 * 60 * 1000;
 
 const REPORT_ID = z.uuid();
+const CONTENT_MEDIA = /^(?!\/)(?!.*\.\.)[\w\-./]{1,300}$/;
 const MEDIA_BLOB = /^reports\/[0-9a-f-]{36}\/media(\.[a-z0-9]{1,5})?$/i;
 
 const snapshotSchema = z.object({
@@ -28,6 +29,7 @@ export interface EvidenceLinks {
 export interface EvidenceReader {
     read(reportId: string): Promise<EvidenceLinks | null>;
     sasUrl(blobName: string, expiresOn?: Date): Promise<string>;
+    mediaUrl(blobName: string | null): Promise<string | null>;
 }
 
 async function readText(stream: NodeJS.ReadableStream | undefined) {
@@ -41,6 +43,7 @@ async function readText(stream: NodeJS.ReadableStream | undefined) {
 
 export function createEvidenceReader(blob: BlobServiceClient): EvidenceReader {
     const container = blob.getContainerClient(CONTAINERS.evidence);
+    const media = blob.getContainerClient(CONTAINERS.media);
 
     const sasUrl = async (
         blobName: string,
@@ -58,6 +61,17 @@ export function createEvidenceReader(blob: BlobServiceClient): EvidenceReader {
 
     return {
         sasUrl,
+        async mediaUrl(blobName) {
+            if (!blobName || !CONTENT_MEDIA.test(blobName)) return null;
+            const client = media.getBlobClient(blobName);
+            return client.generateSasUrl({
+                permissions: BlobSASPermissions.parse('r'),
+                expiresOn: new Date(Date.now() + SAS_TTL_MS),
+                protocol: client.url.startsWith('https://')
+                    ? SASProtocol.Https
+                    : SASProtocol.HttpsAndHttp,
+            });
+        },
         async read(reportId) {
             const id = REPORT_ID.parse(reportId);
             const snapshotBlob = container.getBlobClient(

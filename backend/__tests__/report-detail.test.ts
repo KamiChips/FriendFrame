@@ -64,6 +64,7 @@ describe.skipIf(!url)('GET /admin/reports/:id (Postgres)', () => {
             expiresAt: '2026-12-02T12:15:00.000Z',
         })),
         sasUrl: vi.fn(),
+        mediaUrl: vi.fn(async () => null),
     };
     const app = buildApp(db, evidence);
     const posts: Record<string, string> = {};

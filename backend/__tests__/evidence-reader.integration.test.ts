@@ -13,13 +13,19 @@ describe.skipIf(!connectionString)('enlaces SAS de evidencia (Azurite)', () => {
     const reportId = randomUUID();
     const mediaBlob = `reports/${reportId}/media.jpg`;
     let container: ContainerClient;
+    let media: ContainerClient;
     let reader: EvidenceReader;
 
     beforeAll(async () => {
         const blob = BlobServiceClient.fromConnectionString(connectionString!);
         container = blob.getContainerClient(CONTAINERS.evidence);
         reader = createEvidenceReader(blob);
+        media = blob.getContainerClient(CONTAINERS.media);
         await container.createIfNotExists();
+        await media.createIfNotExists();
+        await media
+            .getBlockBlobClient(`${reportId}/original.jpg`)
+            .upload('original', 8);
         await container.getBlockBlobClient(mediaBlob).upload('imagen', 6, {
             blobHTTPHeaders: { blobContentType: 'image/jpeg' },
         });
@@ -86,5 +92,17 @@ describe.skipIf(!connectionString)('enlaces SAS de evidencia (Azurite)', () => {
 
     it('rechaza ids que no son UUID', async () => {
         await expect(reader.read('../otro')).rejects.toThrow();
+    });
+
+    it('mediaUrl firma la media original y rechaza rutas raras', async () => {
+        const url = await reader.mediaUrl(`${reportId}/original.jpg`);
+        expect(url).toContain('sp=r');
+        expect(await (await fetch(url!)).text()).toBe('original');
+
+        await expect(
+            reader.mediaUrl('../moderation-evidence/x')
+        ).resolves.toBeNull();
+        await expect(reader.mediaUrl('/absoluta.jpg')).resolves.toBeNull();
+        await expect(reader.mediaUrl(null)).resolves.toBeNull();
     });
 });
