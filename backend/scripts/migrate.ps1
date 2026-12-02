@@ -29,7 +29,7 @@ $password = az keyvault secret show --vault-name $Vault --name db-admin-password
 $encoded  = [Uri]::EscapeDataString($password)
 
 try {
-    $env:MIGRATION_DATABASE_URL = "postgresql://ffadmin:$encoded@${DbHost}:5432/friendframe?sslmode=require"
+    $env:MIGRATION_DATABASE_URL = "postgresql://ffadmin:$encoded@${DbHost}:5432/friendframe?sslmode=verify-full"
     Push-Location (Join-Path $PSScriptRoot '..')
     npm run migrate -- $Direction @Rest
 }

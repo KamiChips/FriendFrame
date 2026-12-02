@@ -101,6 +101,7 @@ La API **no** usa `ffadmin`: usa `app_user`, que solo puede leer y escribir fila
 - Se escriben en SQL dentro de `migrations/` y nunca se editan una vez aplicadas: los cambios van en una migración nueva.
 - Corren como `ffadmin`; la API usa `app_user` y no puede cambiar el schema.
 - El historial vive en el schema `migrations`, fuera del alcance de `authenticated`.
+- `migrations/20261202000000000_baseline.sql` es el schema que se migró de Supabase. En Azure ya existe, así que la primera vez se marca sin ejecutarlo: `./scripts/migrate.ps1 up 1 --fake`. Después, `up` normal. El baseline no se revierte si la base tiene usuarios.
 - Toda tabla nueva en `public` hereda permisos de `authenticated` por los default privileges. Cada migración debe hacer `REVOKE` de lo que no necesite y activar RLS.
 
 ## Estructura
