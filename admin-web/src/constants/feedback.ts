@@ -6,6 +6,13 @@ export const authErrorMessages: Record<AuthErrorReason, string> = {
   not_authorized: "You don't have access to the panel",
 };
 
+export const sessionNotices = {
+  expired: "Your session expired. Please sign in again.",
+  idle: "You were signed out after 30 minutes of inactivity.",
+} as const;
+
+export type SessionNotice = keyof typeof sessionNotices;
+
 export type ErrorKind = "forbidden" | "not-found" | "unexpected";
 
 // textos de las paginas de error

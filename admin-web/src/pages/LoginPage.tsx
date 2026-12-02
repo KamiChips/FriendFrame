@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { useSignIn } from "@/api/mutations";
 import { BrandLogo } from "@/components/common/BrandLogo";
@@ -9,12 +9,13 @@ import { Icon } from "@/components/common/Icon";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { authErrorMessages } from "@/constants/feedback";
+import { authErrorMessages, type SessionNotice, sessionNotices } from "@/constants/feedback";
 import { type LoginValues, loginSchema } from "@/schemas/forms";
 import { AuthError } from "@/services/moderation";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const signIn = useSignIn();
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -28,6 +29,9 @@ export default function LoginPage() {
       ? authErrorMessages[signIn.error.reason]
       : "Couldn't sign in. Please try again."
     : null;
+  const sessionParam = searchParams.get("session");
+  const notice =
+    sessionParam && sessionParam in sessionNotices ? sessionNotices[sessionParam as SessionNotice] : null;
 
   const onSubmit = form.handleSubmit(async (values) => {
     await signIn.mutateAsync(values).then(
@@ -51,6 +55,10 @@ export default function LoginPage() {
           {rejection ? (
             <p role="alert" className="text-base font-bold text-on-notice-soft">
               {rejection}
+            </p>
+          ) : notice ? (
+            <p role="status" className="text-base font-bold text-muted-foreground">
+              {notice}
             </p>
           ) : (
             <p className="text-base text-muted-foreground">A safe space starts with you.</p>

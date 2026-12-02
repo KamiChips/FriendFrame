@@ -1,4 +1,6 @@
+import { api, supabase } from "../backend";
 import { createMockModerationService } from "./mock";
+import { createSessionService } from "./session";
 import type { ModerationService } from "./types";
 
 export type * from "./types";
@@ -8,7 +10,9 @@ const mock = createMockModerationService({ latencyMs: import.meta.env.MODE === "
 
 // punto unico de datos de la app: para usar el backend real, cambiar esta asignacion
 // por una implementacion de ModerationService que llame a la API (ver README)
-export const moderation: ModerationService = mock;
+export const moderation: ModerationService = supabase
+  ? { ...mock, ...createSessionService(supabase.auth, api) }
+  : mock;
 
 // devuelve los datos simulados a su estado inicial; lo usan las pruebas
 export const resetMockData = () => mock.reset();

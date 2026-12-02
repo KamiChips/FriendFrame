@@ -1,7 +1,7 @@
 import type { ChartBar, Metric, ReasonShare } from "@/types/moderation";
 import { queryOptions } from "@tanstack/react-query";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+import { api } from "../backend";
 
 export interface AdminMetrics {
   generated_at: string;
@@ -12,20 +12,8 @@ export interface AdminMetrics {
   avg_resolution_time_hours: number | null;
 }
 
-export async function getAdminMetrics(signal?: AbortSignal): Promise<AdminMetrics> {
-  const res = await fetch(`${API_URL}/admin/metrics`, {
-    signal,
-    headers: {
-      Accept: "application/json",
-      // TODO (F3-13): Autorization: `Bearer ${token}`
-    },
-  });
-
-  if (!res.ok) {
-    throw new Error(`GET /admin/metrics failed with status ${res.status}`);
-  }
-
-  return (await res.json()) as AdminMetrics;
+export function getAdminMetrics(signal?: AbortSignal): Promise<AdminMetrics> {
+  return api<AdminMetrics>("/admin/metrics", { signal });
 }
 
 export const adminMetricQuery = () =>

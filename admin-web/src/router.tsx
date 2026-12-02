@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { data, type LoaderFunctionArgs, type RouteObject } from "react-router";
+import { data, type LoaderFunctionArgs, redirect, type RouteObject } from "react-router";
 
 import {
   auditQuery,
@@ -15,6 +15,7 @@ import { Spinner } from "@/components/common/Feedback";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { NotFoundPage, RootErrorPage, RouteErrorPage } from "@/pages/ErrorPages";
 import { auditSearchSchema, parseSearch, reportsSearchSchema, usersSearchSchema } from "@/schemas/search";
+import { isNoSession, isUnauthorized } from "@/services/api/client";
 
 import { toReportQuery } from "./pages/reports/report-query";
 
@@ -49,7 +50,13 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       errorElement: <RootErrorPage />,
       hydrateFallbackElement: <Spinner className="min-h-screen" />,
       loader: async () => {
-        await queryClient.ensureQueryData(currentUserQuery());
+        try {
+          await queryClient.ensureQueryData(currentUserQuery());
+        } catch (error) {
+          if (isNoSession(error)) throw redirect("/");
+          if (isUnauthorized(error)) throw redirect("/?session=expired");
+          throw error;
+        }
         return null;
       },
       children: [

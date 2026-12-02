@@ -54,7 +54,7 @@ export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (credentials: Credentials) => moderation.signIn(credentials),
-    onSuccess: () => queryClient.removeQueries({ queryKey: keys.all }),
+    onSuccess: () => queryClient.removeQueries(),
   });
 }
 
@@ -62,6 +62,6 @@ export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => moderation.signOut(),
-    onSuccess: () => queryClient.removeQueries({ queryKey: keys.all }),
+    onSettled: () => queryClient.removeQueries(),
   });
 }

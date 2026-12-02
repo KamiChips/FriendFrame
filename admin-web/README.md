@@ -112,11 +112,19 @@ La regla de siempre se mantiene: **las páginas no saben de dónde vienen los da
 
 ## Conectar el backend
 
-1. Crea `src/services/moderation/api.ts` que exporte un objeto que cumpla `ModerationService` llamando al backend (`fetch` a `import.meta.env.VITE_API_URL`). TypeScript marcará cualquier método que falte.
-2. Ante un rechazo de login lanza `new AuthError("invalid_credentials")` o `new AuthError("not_authorized")`. Para un reporte o usuario que no existe, devuelve `null` (la ruta muestra 404).
-3. En `src/services/moderation/index.ts` cambia `export const moderation = mock` por la implementación nueva.
-4. Agrega `VITE_API_URL` al build. Las variables `VITE_*` quedan escritas en el JavaScript público: **nunca pongas secretos ahí**, solo URLs.
-5. Protege las rutas: el loader de `AppLayout` (en `router.tsx`) ya pide la sesión; si el backend responde 401, lanza `redirect("/")` desde ahí.
-6. Los permisos reales van en el backend: el 403 de Bitácora y Equipo es solo la interfaz.
+El inicio de sesión ya es real cuando hay variables de Supabase; el resto de las pantallas sigue con datos simulados hasta que existan sus endpoints.
+
+1. Copia `.env.example` como `.env.local` y llena `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con los mismos valores de la app (`EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_KEY`). `VITE_API_URL` apunta al backend.
+2. Entra con la cuenta de Supabase de alguien que tenga rol en `user_roles` (el primer admin se asigna con `backend/scripts/seed-admin.ps1`). Una cuenta sin rol ve "You don't have access to the panel".
+3. En GitHub, el build toma `API_URL`, `SUPABASE_URL` y `SUPABASE_ANON_KEY` de las variables del repositorio (Settings → Secrets and variables → Actions → Variables). Si faltan, el panel desplegado queda en modo simulado.
+
+Cómo funciona la sesión:
+
+- Supabase Auth guarda la sesión en `sessionStorage`: cerrar la pestaña pide iniciar sesión de nuevo, y nunca se usa `localStorage`.
+- Cada llamada al backend pasa por `src/services/api/client.ts`, que agrega `Authorization: Bearer`. Un 401 limpia la caché y regresa al login con aviso de sesión vencida.
+- Tras 30 minutos sin actividad el panel cierra la sesión.
+- Cerrar sesión solo cierra la del panel (`scope: "local"`), no la de la app en el teléfono.
+
+Para las pantallas que faltan: agrega cada método de `ModerationService` en `src/services/moderation/` usando `api(...)` y combínalo en `index.ts` como ya se hace con la sesión. Los permisos reales viven en el backend; el 403 de Bitácora y Equipo es solo la interfaz.
 
 Los esquemas de `src/schemas/forms.ts` no usan nada de React y se pueden mover a un paquete compartido para que el backend valide con las mismas reglas.
