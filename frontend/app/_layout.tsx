@@ -13,6 +13,8 @@ import SplashScreen from '@/components/ui/common/splash-screen';
 import { useFonts } from 'expo-font'; // <-- Importamos useFonts
 import { AuthProvider } from '@/context/AuthContext';
 import { RouteGuard } from '@/navigation/RouteGuard';
+import { AccountGate } from '@/navigation/AccountGate';
+import { AccountStatusProvider } from '@/context/AccountStatusContext';
 import { NotificationsBadgeProvider } from '@/context/NotificationContext';
 import { ChatBadgeProvider } from '@/context/ChatContext';
 import { initSentry, Sentry } from '@/lib/sentry/sentry';
@@ -81,63 +83,68 @@ function RootLayout() {
             )}
         >
             <AuthProvider>
-                <NotificationsBadgeProvider>
-                    <ChatBadgeProvider>
-                        <RouteGuard />
-                        <ThemeProvider
-                            value={
-                                colorScheme === 'dark'
-                                    ? DarkTheme
-                                    : DefaultTheme
-                            }
-                        >
-                            <Stack>
-                                <Stack.Screen
-                                    name="index"
-                                    options={{ headerShown: false }}
-                                />
-                                <Stack.Screen
-                                    name="(tabs)"
-                                    options={{ headerShown: false }}
-                                />
-                                <Stack.Screen
-                                    name="(auth)"
-                                    options={{ headerShown: false }}
-                                />
-                                <Stack.Screen
-                                    name="NotificationInbox"
-                                    options={{ headerShown: false }}
-                                />
-                                <Stack.Screen
-                                    name="ChatScreen"
-                                    options={{ headerShown: false }}
-                                />
-                                <Stack.Screen
-                                    name="Settings"
-                                    options={{ headerShown: false }}
-                                />
-                                <Stack.Screen
-                                    name="modal"
-                                    options={{
-                                        presentation: 'modal',
-                                        title: 'Modal',
-                                    }}
-                                />
+                <AccountStatusProvider>
+                    <AccountGate>
+                        <NotificationsBadgeProvider>
+                            <ChatBadgeProvider>
+                                <RouteGuard />
+                                <ThemeProvider
+                                    value={
+                                        colorScheme === 'dark'
+                                            ? DarkTheme
+                                            : DefaultTheme
+                                    }
+                                >
+                                    <Stack>
+                                        <Stack.Screen
+                                            name="index"
+                                            options={{ headerShown: false }}
+                                        />
+                                        <Stack.Screen
+                                            name="(tabs)"
+                                            options={{ headerShown: false }}
+                                        />
+                                        <Stack.Screen
+                                            name="(auth)"
+                                            options={{ headerShown: false }}
+                                        />
+                                        <Stack.Screen
+                                            name="NotificationInbox"
+                                            options={{ headerShown: false }}
+                                        />
+                                        <Stack.Screen
+                                            name="ChatScreen"
+                                            options={{ headerShown: false }}
+                                        />
+                                        <Stack.Screen
+                                            name="Settings"
+                                            options={{ headerShown: false }}
+                                        />
+                                        <Stack.Screen
+                                            name="modal"
+                                            options={{
+                                                presentation: 'modal',
+                                                title: 'Modal',
+                                            }}
+                                        />
 
-                                {/* Pantalla de Crear Grupo */}
-                                <Stack.Screen
-                                    name="CreateGroup"
-                                    options={{
-                                        presentation: 'transparentModal',
-                                        headerShown: false,
-                                        animation: 'slide_from_bottom',
-                                    }}
-                                />
-                            </Stack>
-                            <StatusBar style="auto" />
-                        </ThemeProvider>
-                    </ChatBadgeProvider>
-                </NotificationsBadgeProvider>
+                                        {/* Pantalla de Crear Grupo */}
+                                        <Stack.Screen
+                                            name="CreateGroup"
+                                            options={{
+                                                presentation:
+                                                    'transparentModal',
+                                                headerShown: false,
+                                                animation: 'slide_from_bottom',
+                                            }}
+                                        />
+                                    </Stack>
+                                    <StatusBar style="auto" />
+                                </ThemeProvider>
+                            </ChatBadgeProvider>
+                        </NotificationsBadgeProvider>
+                    </AccountGate>
+                </AccountStatusProvider>
             </AuthProvider>
         </Sentry.ErrorBoundary>
     );

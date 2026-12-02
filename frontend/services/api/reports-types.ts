@@ -29,24 +29,5 @@ export interface MyReport {
     created_at: string;
 }
 
-export type ReportsErrorCode =
-    | 'ALREADY_REPORTED'
-    | 'TOO_MANY_REPORTS'
-    | 'VALIDATION_ERROR'
-    | 'ACCOUNT_SUSPENDED'
-    | 'CANNOT_REPORT_SELF'
-    | 'NOT_FOUND'
-    | 'UNAUTHORIZED'
-    | 'NETWORK_ERROR'
-    | 'SERVER_ERROR'
-    | 'UNKNOWN';
-
-export class ReportsApiError extends Error {
-    constructor(
-        public code: ReportsErrorCode,
-        public status?: number
-    ) {
-        super(code);
-        this.name = 'ReportsApiError';
-    }
-}
+export { ApiError as ReportsApiError } from './client';
+export type { ApiErrorCode as ReportsErrorCode } from './client';

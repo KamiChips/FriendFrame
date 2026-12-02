@@ -17,6 +17,7 @@ import {
 } from './middleware/require-role.js';
 import { adminRouter } from './routes/admin/index.js';
 import { healthRouter, type HealthChecks } from './routes/health.js';
+import { meRouter } from './routes/me.js';
 
 export interface AppConfig {
     nodeEnv?: 'development' | 'test' | 'production';
@@ -132,6 +133,8 @@ export function createApp(
             evidence: config.evidence,
         })
     );
+
+    app.use(meRouter(deps));
 
     // Aquí se agregarán las demás rutas: /reports, ...
     registerRoutes?.(app, deps);
