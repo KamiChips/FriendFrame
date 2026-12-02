@@ -27,6 +27,7 @@ export const NOTIFICATION_SELECT = `
   type,
   is_read,
   created_at,
+  moderation_action,
   actor:users!actor_id (
     user_id, username, full_name, profile_pic
   ),

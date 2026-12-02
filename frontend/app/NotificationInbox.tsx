@@ -16,6 +16,7 @@ import NotificationCard, {
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
+    getNotificationText,
     getNotifications,
     markAllAsRead,
     markAsRead,
@@ -34,9 +35,21 @@ function mapNotificationType(type: AppNotification['type']): NotificationType {
             return NotificationType.POST;
         case 'new_message':
             return NotificationType.MENTION;
+        case 'moderation':
+            return NotificationType.MODERATION;
+        case 'report_reviewed':
+            return NotificationType.REPORT_REVIEWED;
         default:
             return NotificationType.MENTION;
     }
+}
+
+function notificationComment(notif: AppNotification): string | undefined {
+    if (notif.type === 'new_message') return notif.message?.content;
+    if (notif.type === 'moderation' || notif.type === 'report_reviewed') {
+        return getNotificationText(notif).body;
+    }
+    return undefined;
 }
 
 function formatTime(isoDate: string): string {
@@ -97,6 +110,7 @@ const NotificationInbox = () => {
 
         switch (notif.type) {
             case 'new_follow':
+                if (!notif.actor) break;
                 router.push({
                     pathname: '/(tabs)/profile',
                     params: { userId: notif.actor.user_id },
@@ -110,7 +124,7 @@ const NotificationInbox = () => {
                 });
                 break;
             case 'new_message':
-                if (notif.message?.chat_id) {
+                if (notif.message?.chat_id && notif.actor) {
                     router.push({
                         pathname: '/ChatScreen',
                         params: {
@@ -198,24 +212,22 @@ const NotificationInbox = () => {
                             <NotificationCard
                                 key={notif.notification_id}
                                 id={notif.notification_id}
-                                name={notif.actor.full_name}
-                                initials={notif.actor.full_name
+                                name={notif.actor?.full_name ?? 'FriendFrame'}
+                                initials={(
+                                    notif.actor?.full_name ?? 'FriendFrame'
+                                )
                                     .split(' ')
                                     .map((w) => w[0].toUpperCase())
                                     .slice(0, 2)
                                     .join('')}
-                                profilePic={notif.actor.profile_pic}
+                                profilePic={notif.actor?.profile_pic}
                                 time={formatTime(notif.created_at)}
                                 unread={!notif.is_read}
                                 notificationType={mapNotificationType(
                                     notif.type
                                 )}
                                 isDark={isDark}
-                                comment={
-                                    notif.type === 'new_message'
-                                        ? notif.message?.content
-                                        : undefined
-                                }
+                                comment={notificationComment(notif)}
                                 onPress={() => handlePress(notif)}
                             />
                         ))}

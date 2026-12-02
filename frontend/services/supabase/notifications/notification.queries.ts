@@ -7,6 +7,10 @@ import {
     normalizePagination,
 } from './notification.helpers';
 import {
+    MODERATION_MESSAGES,
+    REPORT_REVIEWED_MESSAGE,
+} from '@/constants/moderation-notifications';
+import {
     AppNotification,
     DEFAULT_LIMIT,
     GetNotificationsParams,
@@ -41,6 +45,14 @@ export function getNotificationText(notification: AppNotification): {
         new_message: {
             title: 'New message',
             body: `${name}: ${notification.message?.content?.slice(0, 60) ?? ''}`,
+        },
+        moderation: {
+            title: 'Account notice',
+            body: MODERATION_MESSAGES[notification.moderation_action ?? 'warn'],
+        },
+        report_reviewed: {
+            title: 'Report reviewed',
+            body: REPORT_REVIEWED_MESSAGE,
         },
     };
 

@@ -4,6 +4,10 @@ import type { StaffRole } from '../../db/staff-roles.js';
 import type { Database, Queryable } from '../../db/with-user.js';
 import { HttpError, REPORT_TARGETS } from '../../helpers/resolve-target.js';
 import { logModerationAction } from '../../services/moderation-log.js';
+import {
+    notifyAuthor,
+    notifyReporters,
+} from '../../services/moderation-notifications.js';
 
 const reportIdSchema = z.uuid();
 const notes = z.string().trim().max(1000);
@@ -27,6 +31,7 @@ type ActionBody = z.infer<typeof actionSchema>;
 
 interface ReportRow {
     report_id: string;
+    reporter_id: string | null;
     status: string;
     assigned_to: string | null;
     target_type: REPORT_TARGETS;
@@ -36,7 +41,7 @@ interface ReportRow {
 }
 
 const LOCK_REPORT_SQL = `
-    SELECT r.report_id, r.status, r.assigned_to, r.target_type, r.target_id,
+    SELECT r.report_id, r.reporter_id, r.status, r.assigned_to, r.target_type, r.target_id,
            author.user_id AS author_id, roles.role AS author_role
     FROM public.reports r
     LEFT JOIN public.posts p ON r.target_type = 'post' AND p.post_id = r.target_id
@@ -176,12 +181,26 @@ export function reportActionsRouter({
                      WHERE report_id = $1`,
                     [report.report_id, finalStatus, moderatorId]
                 );
-                const others = await tx.query<{ report_id: string }>(
+                const others = await tx.query<{ reporter_id: string | null }>(
                     `UPDATE public.reports
                      SET status = $3, resolved_at = now()
                      WHERE target_type = $1 AND target_id = $2 AND status = 'pending'
-                     RETURNING report_id`,
+                     RETURNING reporter_id`,
                     [report.target_type, report.target_id, finalStatus]
+                );
+
+                if (action.action !== 'dismiss' && report.author_id) {
+                    await notifyAuthor(tx, report.author_id, action.action, {
+                        type: report.target_type,
+                        id: report.target_id,
+                    });
+                }
+                await notifyReporters(
+                    tx,
+                    [
+                        report.reporter_id,
+                        ...others.rows.map((row) => row.reporter_id),
+                    ].filter((id): id is string => id !== null)
                 );
                 return 1 + others.rows.length;
             });

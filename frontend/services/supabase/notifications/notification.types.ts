@@ -1,5 +1,12 @@
 export type NotificationType =
-    'new_follow' | 'new_post' | 'new_fragment' | 'new_message';
+    | 'new_follow'
+    | 'new_post'
+    | 'new_fragment'
+    | 'new_message'
+    | 'moderation'
+    | 'report_reviewed';
+
+export type ModerationAction = 'hide_content' | 'warn' | 'suspend' | 'ban';
 
 export interface AppNotification {
     notification_id: string;
@@ -7,12 +14,13 @@ export interface AppNotification {
     type: NotificationType;
     is_read: boolean;
     created_at: string;
+    moderation_action?: ModerationAction | null;
     actor: {
         user_id: string;
         username: string;
         full_name: string;
         profile_pic: string | null;
-    };
+    } | null;
     post?: {
         post_id: string;
         media: string;
@@ -55,4 +63,6 @@ export const VALID_TYPES = new Set<NotificationType>([
     'new_post',
     'new_fragment',
     'new_message',
+    'moderation',
+    'report_reviewed',
 ]);
