@@ -4,21 +4,31 @@ import express, { type Express, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
+import type { GetStaffRole } from './db/staff-roles.js';
 import { authenticate, type VerifyToken } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import {
+    createRequireRole,
+    type RequireRole,
+} from './middleware/require-role.js';
+import { adminRouter } from './routes/admin/index.js';
 import { healthRouter, type HealthChecks } from './routes/health.js';
-import metricRouter from './routes/admin/metrics.js';
 
 export interface AppConfig {
     nodeEnv?: 'development' | 'test' | 'production';
     corsOrigins?: string[];
     health?: HealthChecks;
     verifyToken?: VerifyToken;
+    // Sin esta consulta nadie tiene rol: /admin responde 403
+    getStaffRole?: GetStaffRole;
 }
 
 export interface RouteDeps {
     authenticate: RequestHandler;
+    requireRole: RequireRole;
 }
+
+const noStaffRole: GetStaffRole = async () => null;
 
 export type AppDeps = AppConfig;
 
@@ -93,10 +103,15 @@ export function createApp(
 
     if (config.health) app.use('/health', healthRouter(config.health));
 
-    app.use(metricRouter);
+    const deps: RouteDeps = {
+        authenticate: authenticate(config.verifyToken),
+        requireRole: createRequireRole(config.getStaffRole ?? noStaffRole),
+    };
 
-    // Aquí se agregarán las rutas: /reports, /admin/...
-    registerRoutes?.(app, { authenticate: authenticate(config.verifyToken) });
+    app.use('/admin', adminRouter(deps));
+
+    // Aquí se agregarán las demás rutas: /reports, ...
+    registerRoutes?.(app, deps);
 
     // Siempre al final: las rutas nuevas van antes de esta línea.
     app.use(errorHandler);
