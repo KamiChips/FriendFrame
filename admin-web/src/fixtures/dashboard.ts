@@ -33,18 +33,18 @@ export const weeklyReports: ChartBar[] = [
 
 export const reasons: ReasonShare[] = [
   { label: "Spam", percent: 30 },
-  { label: "Harassment", percent: 25 },
-  { label: "Nudity", percent: 17 },
-  { label: "Violence", percent: 12 },
-  { label: "Impersonation", percent: 10 },
-  { label: "Other", percent: 6 },
+  { label: "Bullying", percent: 25 },
+  { label: "Explicit content", percent: 17 },
+  { label: "Hate speech", percent: 12 },
+  { label: "False account", percent: 10 },
+  { label: "Scam", percent: 6 },
 ];
 
 export const reviewCases: ReviewCase[] = [
   {
     id: "c-1048",
     code: "FF-1048",
-    reason: "Harassment",
+    reason: "Bullying",
     contentType: "Post",
     handle: "@carlos_dev",
     timeAgo: "12 min ago",

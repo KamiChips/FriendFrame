@@ -46,6 +46,8 @@ describe('GET /admin/reports: validación', () => {
         ['limit=1000'],
         ['limit=0'],
         ['status=borrado'],
+        ['status=pending,borrado'],
+        ['status='],
         ['assigned_to=otro'],
         ['since=ayer'],
         ['cursor=no-es-un-cursor'],
@@ -259,6 +261,13 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
         );
         expect(row.target_owner.username).toBe('q_author');
         expect(row.assigned_to).toBeNull();
+    });
+
+    it('status acepta varios estados separados por coma', async () => {
+        const res = await get('?status=resolved,dismissed,in_review&limit=100');
+        expect(mine(res.body.reports).sort()).toEqual(
+            [ids.p1_r2, ids.p2_r1, ids.profile_r2].sort()
+        );
     });
 
     it('total respeta los filtros y open_count cuenta pendientes y en revisión', async () => {

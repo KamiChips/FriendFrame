@@ -66,6 +66,7 @@ export interface ReportPage {
   openCount: number;
   newReportsCount: number;
   dateLabel: string;
+  nextCursor: string | null;
 }
 
 export interface UserQuery {
@@ -105,7 +106,7 @@ export interface ModerationService {
 
   getDashboard(): Promise<DashboardData>;
 
-  getReports(query: ReportQuery): Promise<ReportPage>;
+  getReports(query: ReportQuery, cursor?: string | null): Promise<ReportPage>;
   markNewReportsSeen(): Promise<void>;
   // null si el reporte no existe
   getReport(reportId: string): Promise<ReportDetail | null>;

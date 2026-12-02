@@ -78,7 +78,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               lazy: page(() => import("@/pages/reports/ReportsPage")),
               loader: ({ request }: LoaderFunctionArgs) => {
                 const search = parseSearch(reportsSearchSchema, searchOf(request));
-                void queryClient.prefetchQuery(reportsQuery(toReportQuery(search)));
+                void queryClient.prefetchInfiniteQuery(reportsQuery(toReportQuery(search)));
                 return null;
               },
             },

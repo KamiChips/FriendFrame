@@ -1,4 +1,4 @@
-import { QueryClient, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, QueryClient, queryOptions } from "@tanstack/react-query";
 
 import { type AuditQuery, moderation, type ReportQuery, type UserQuery } from "@/services/moderation";
 import { ApiError } from "@/services/api/client";
@@ -53,9 +53,11 @@ export const dashboardQuery = () =>
   queryOptions({ queryKey: keys.dashboard(), queryFn: () => moderation.getDashboard() });
 
 export const reportsQuery = (query: ReportQuery) =>
-  queryOptions({
+  infiniteQueryOptions({
     queryKey: keys.reports(query),
-    queryFn: () => moderation.getReports(query),
+    queryFn: ({ pageParam }) => moderation.getReports(query, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
     // la cola se actualiza sola para avisar de reportes nuevos
     refetchInterval: QUEUE_POLL_MS,
   });

@@ -208,6 +208,7 @@ export function createMockModerationService({ latencyMs = 0 }: MockOptions = {})
         openCount: state.reports.filter((report) => report.status !== "resolved").length,
         newReportsCount: state.reports.filter((report) => report.isNew).length,
         dateLabel: "8 Nov 2026",
+        nextCursor: null,
       };
     },
     async markNewReportsSeen() {

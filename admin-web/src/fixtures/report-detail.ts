@@ -4,7 +4,7 @@ import type { EvidenceStatus, ReportDetail } from "@/types/moderation";
 export const pendingReport: ReportDetail = {
   id: "r1",
   code: "FF-1048",
-  reason: "Harassment",
+  reason: "Bullying",
   contentType: "post",
   reportedAt: "8 Nov 2026 · 10:45",
   status: "pending",
@@ -21,7 +21,7 @@ export const pendingReport: ReportDetail = {
   reporterHandle: "@maria.lopez",
   statement: "Keeps posting on Ana's profile after she asked him to stop.",
   authorHistory: [
-    { id: "s1", kind: "warning", detail: "Harassment", date: "7 Nov 2026" },
+    { id: "s1", kind: "warning", detail: "Bullying", date: "7 Nov 2026" },
     { id: "s2", kind: "warning", detail: "Spam", date: "6 Nov 2026" },
     { id: "s3", kind: "suspension", detail: "3 days", date: "2 Nov 2026" },
   ],

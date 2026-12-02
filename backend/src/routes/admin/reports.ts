@@ -27,7 +27,16 @@ const cursorSchema = z
 
 const queueQuery = z.strictObject({
     status: z
-        .enum(['pending', 'in_review', 'resolved', 'dismissed'])
+        .string()
+        .max(64)
+        .transform((value) => [...new Set(value.split(','))])
+        .pipe(
+            z
+                .array(
+                    z.enum(['pending', 'in_review', 'resolved', 'dismissed'])
+                )
+                .min(1)
+        )
         .optional(),
     target_type: z
         .enum(['post', 'fragment', 'comment', 'message', 'profile'])
@@ -67,7 +76,7 @@ interface QueueRow {
 }
 
 const FILTERS = `
-    ($1::public.report_status IS NULL OR r.status = $1)
+    ($1::public.report_status[] IS NULL OR r.status = ANY($1::public.report_status[]))
     AND ($2::public.report_target IS NULL OR r.target_type = $2)
     AND ($3::public.report_reason IS NULL OR r.reason = $3)
     AND ($4::uuid IS NULL OR r.assigned_to = $4)

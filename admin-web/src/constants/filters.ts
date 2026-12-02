@@ -1,7 +1,7 @@
 import type { FilterOption } from "@/components/common/FilterSelect";
 import type { AuditAction, ContentType, ReportStatus } from "@/types/moderation";
 
-import { contentTypes, reportStatuses } from "./content-types";
+import { contentTypes, reportReasons, reportStatuses } from "./content-types";
 import { auditActions } from "./team";
 
 // opciones de cada filtro; ALL es "sin filtro" (los menus no aceptan un valor vacio)
@@ -28,7 +28,7 @@ export const contentTypeOptions: FilterOption[] = [
 
 export const reasonOptions: FilterOption[] = [
   all(),
-  ...["Spam", "Harassment", "Nudity", "Violence", "Impersonation", "Other"].map((reason) => ({
+  ...reportReasons.map((reason) => ({
     label: reason,
     value: reason,
   })),
