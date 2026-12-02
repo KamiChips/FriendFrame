@@ -1,4 +1,3 @@
-// Crea el primer admin. Solo corre con la conexión de ffadmin; no existe una ruta HTTP equivalente.
 import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { z } from 'zod';

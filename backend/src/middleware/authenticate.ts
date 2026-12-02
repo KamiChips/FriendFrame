@@ -17,7 +17,6 @@ export type VerifyToken = (token: string) => Promise<AuthUser>;
 
 export interface SupabaseAuthConfig {
     supabaseUrl: string;
-    // Solo para proyectos con la llave HS256 heredada; si no, se usa la llave pública (JWKS)
     jwtSecret?: string;
 }
 
@@ -30,7 +29,6 @@ const claimsSchema = z.object({
 
 class InvalidClaimsError extends Error {}
 
-// Verifica los access tokens que emite Supabase Auth, los mismos que manda la app.
 export function createSupabaseVerifier({
     supabaseUrl,
     jwtSecret,
