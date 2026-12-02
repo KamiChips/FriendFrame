@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { GetAccountStatus } from './db/account-status.js';
 import type { GetStaffRole } from './db/staff-roles.js';
+import type { Database } from './db/with-user.js';
 import { checkAccountStatus } from './middleware/account-status.js';
 import { authenticate, type VerifyToken } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -23,6 +24,7 @@ export interface AppConfig {
     verifyToken?: VerifyToken;
     getStaffRole?: GetStaffRole;
     getAccountStatus?: GetAccountStatus;
+    db?: Database;
 }
 
 export interface RouteDeps {
@@ -32,6 +34,14 @@ export interface RouteDeps {
 }
 
 const noStaffRole: GetStaffRole = async () => null;
+
+const notConfigured = async (): Promise<never> => {
+    throw new Error('DATABASE_NOT_CONFIGURED');
+};
+const noDatabase: Database = {
+    withUser: notConfigured,
+    withSystem: notConfigured,
+};
 
 export type AppDeps = AppConfig;
 
@@ -112,7 +122,7 @@ export function createApp(
         requireRole: createRequireRole(config.getStaffRole ?? noStaffRole),
     };
 
-    app.use('/admin', adminRouter(deps));
+    app.use('/admin', adminRouter({ ...deps, db: config.db ?? noDatabase }));
 
     // Aquí se agregarán las demás rutas: /reports, ...
     registerRoutes?.(app, deps);

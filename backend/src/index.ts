@@ -42,6 +42,7 @@ const app = createApp(
             : undefined,
         getStaffRole: createStaffRoleLookup(db),
         getAccountStatus: createAccountStatusLookup(db),
+        db,
     },
     (app, deps) => {
         app.use(reportsRouter({ ...deps, db, saveEvidence }));
