@@ -25,6 +25,21 @@ export default tseslint.config(
                     ignoreRestSiblings: true,
                 },
             ],
+            // SQL siempre parametrizado ($1, $2...): nada de interpolar ni concatenar
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        "CallExpression[callee.property.name='query'] > TemplateLiteral.arguments:first-child[expressions.length>0]",
+                    message:
+                        'No interpoles valores en SQL; usa parámetros ($1, $2...).',
+                },
+                {
+                    selector:
+                        "CallExpression[callee.property.name='query'] > BinaryExpression.arguments:first-child[operator='+']",
+                    message: 'No concatenes SQL; usa parámetros ($1, $2...).',
+                },
+            ],
         },
     },
     prettier

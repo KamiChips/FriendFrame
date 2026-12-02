@@ -12,8 +12,10 @@ const { createBlobClient, CONTAINERS } = await import('./services/blob.js');
 const { createSupabaseVerifier } = await import('./middleware/authenticate.js');
 const { createStaffRoleLookup } = await import('./db/staff-roles.js');
 const { createAccountStatusLookup } = await import('./db/account-status.js');
+const { setDatabase } = await import('./db/with-user.js');
 
 const pool = createPool(env.DATABASE_URL);
+const db = setDatabase(pool);
 const blob = createBlobClient(env.BLOB_CONNECTION_STRING);
 
 if (!env.SUPABASE_URL) {
@@ -35,8 +37,8 @@ const app = createApp({
               jwtSecret: env.SUPABASE_JWT_SECRET,
           })
         : undefined,
-    getStaffRole: createStaffRoleLookup(pool),
-    getAccountStatus: createAccountStatusLookup(pool),
+    getStaffRole: createStaffRoleLookup(db),
+    getAccountStatus: createAccountStatusLookup(db),
 });
 
 const server = app.listen(env.PORT, () => {

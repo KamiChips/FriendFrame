@@ -51,8 +51,6 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
 
       - name: Migraciones en base vacía (up, down, up)
         env:
@@ -62,6 +60,12 @@ jobs:
           npm run migrate:up
           npm run migrate:down -- "$total"
           npm run migrate:up
+
+      # Los tests de integración usan la base que dejaron las migraciones
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/friendframe
+      - run: npm run build
 
   image:
     needs: check
