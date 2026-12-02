@@ -90,6 +90,55 @@ const HIDDEN_CONTENT_SQL: Record<z.infer<typeof contentTypeSchema>, string> = {
         'UPDATE public.comments SET hidden_at = NULL WHERE comment_id = $1 AND hidden_at IS NOT NULL RETURNING comment_id',
 };
 
+const SEARCH_LIMIT = 20;
+
+const searchQuery = z.strictObject({
+    q: z.string().trim().min(2).max(50).optional(),
+    status: z.enum(['active', 'suspended', 'banned']).optional(),
+});
+
+interface SearchRow {
+    user_id: string;
+    username: string;
+    full_name: string;
+    profile_pic: string | null;
+    account_status: string;
+    created_at: Date;
+    last_active_at: Date;
+    reports_received: number;
+}
+
+const SEARCH_SQL = `
+    SELECT u.user_id, u.username, u.full_name, u.profile_pic, u.account_status, u.created_at,
+           GREATEST(
+               u.updated_at,
+               (SELECT max(created_at) FROM public.posts WHERE author_id = u.user_id),
+               (SELECT max(created_at) FROM public.comments WHERE user_id = u.user_id),
+               (SELECT max(created_at) FROM public.messages WHERE sender_id = u.user_id)
+           ) AS last_active_at,
+           (SELECT count(*)::int
+            FROM public.reports r
+            LEFT JOIN public.posts p ON r.target_type = 'post' AND p.post_id = r.target_id
+            LEFT JOIN public.fragments f ON r.target_type = 'fragment' AND f.fragment_id = r.target_id
+            LEFT JOIN public.comments c ON r.target_type = 'comment' AND c.comment_id = r.target_id
+            LEFT JOIN public.messages m ON r.target_type = 'message' AND m.message_id = r.target_id
+            WHERE COALESCE(p.author_id, f.author_id, c.user_id, m.sender_id,
+                           CASE WHEN r.target_type = 'profile' THEN r.target_id END) = u.user_id
+           ) AS reports_received
+    FROM public.users u
+    WHERE ($1::text IS NULL OR u.username ILIKE $1 ESCAPE '!' OR u.full_name ILIKE $1 ESCAPE '!')
+      AND ($2::public.account_status IS NULL OR u.account_status = $2)
+    ORDER BY
+        CASE WHEN $3::text IS NOT NULL AND lower(u.username) = lower($3) THEN 0 ELSE 1 END,
+        CASE WHEN $3::text IS NULL THEN u.created_at END DESC,
+        u.username
+    LIMIT $4`;
+
+const TOTAL_USERS_SQL = 'SELECT count(*)::int AS total FROM public.users';
+
+const likePattern = (text: string) =>
+    `%${text.replace(/[!%_]/g, (char) => `!${char}`)}%`;
+
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 function toTimeline(row: TimelineRow) {
@@ -131,6 +180,50 @@ export function adminUsersRouter({
         }
         return false;
     };
+
+    router.get('/users', async (req, res, next) => {
+        const query = searchQuery.safeParse(req.query);
+        if (!query.success) {
+            res.status(400).json({
+                error: 'VALIDATION_ERROR',
+                issues: query.error.issues,
+            });
+            return;
+        }
+        const { q, status } = query.data;
+
+        try {
+            const { rows, total } = await db.withSystem(async (tx) => {
+                const found = await tx.query<SearchRow>(SEARCH_SQL, [
+                    q ? likePattern(q) : null,
+                    status ?? null,
+                    q ?? null,
+                    SEARCH_LIMIT + 1,
+                ]);
+                const count = await tx.query<{ total: number }>(
+                    TOTAL_USERS_SQL
+                );
+                return { rows: found.rows, total: count.rows[0]?.total ?? 0 };
+            });
+
+            res.json({
+                users: rows.slice(0, SEARCH_LIMIT).map((row) => ({
+                    id: row.user_id,
+                    username: row.username,
+                    full_name: row.full_name,
+                    avatar_url: row.profile_pic,
+                    account_status: row.account_status,
+                    created_at: row.created_at.toISOString(),
+                    last_active_at: row.last_active_at.toISOString(),
+                    reports_received: row.reports_received,
+                })),
+                has_more: rows.length > SEARCH_LIMIT,
+                total_accounts: total,
+            });
+        } catch (error) {
+            next(error);
+        }
+    });
 
     router.get('/users/:id', async (req, res, next) => {
         const userId = userIdSchema.safeParse(req.params.id);
