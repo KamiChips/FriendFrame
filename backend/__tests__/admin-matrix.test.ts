@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import type { AccountStatus } from '../src/db/account-status.js';
 import type { StaffRole } from '../src/db/staff-roles.js';
+import type { Database, Queryable } from '../src/db/with-user.js';
 import { adminRouter } from '../src/routes/admin/index.js';
 
 const MATRIX: Record<string, StaffRole> = {
+    'GET /me': 'moderator',
     'GET /metrics': 'moderator',
 };
 
@@ -28,7 +30,27 @@ const ACCOUNTS: Record<string, AccountStatus> = {
     baneado: { status: 'banned', suspendedUntil: null },
 };
 
+const db: Database = {
+    withUser: (userId, fn) =>
+        fn({
+            query: async () => ({
+                rows: [
+                    {
+                        user_id: userId,
+                        username: userId,
+                        full_name: userId,
+                        profile_pic: null,
+                    },
+                ],
+            }),
+        } as unknown as Queryable),
+    withSystem: (fn) =>
+        fn({ query: async () => ({ rows: [] }) } as unknown as Queryable),
+};
+
 const app = createApp({
+    nodeEnv: 'test',
+    db,
     verifyToken: async (token) => ({ id: token.split('.')[0] ?? '' }),
     getStaffRole: async (userId) => ROLES[userId] ?? null,
     getAccountStatus: async (userId) =>
@@ -64,6 +86,7 @@ const buildAdminRouter = () =>
         authenticate: passThrough,
         checkAccountStatus: passThrough,
         requireRole: () => passThrough,
+        db,
     });
 
 function expected(persona: Persona, minimum: StaffRole) {
