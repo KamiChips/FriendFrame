@@ -7,7 +7,7 @@ import { reportActionsRouter } from './report-actions.js';
 import { reportDetailRouter } from './report-detail.js';
 import { adminReportsRouter } from './reports.js';
 import { adminUsersRouter } from './users.js';
-import metricsRouter from './metrics.js';
+import { metricsRouter } from './metrics.js';
 
 export interface AdminRouterDeps {
     authenticate: RequestHandler;
@@ -32,7 +32,7 @@ export function adminRouter({
     router.use(reportDetailRouter({ db, evidence }));
     router.use(reportActionsRouter({ db }));
     router.use(adminUsersRouter({ db, evidence }));
-    router.use(metricsRouter);
+    router.use(metricsRouter({ db }));
 
     return router;
 }

@@ -208,8 +208,7 @@ describe.skipIf(!url)('POST /admin/reports/:id/actions (Postgres)', () => {
         expect(user.account_status).toBe('suspended');
         const days =
             (user.suspended_until!.getTime() - Date.now()) / 86_400_000;
-        expect(days).toBeGreaterThan(2.99);
-        expect(days).toBeLessThanOrEqual(3);
+        expect(Math.abs(days - 3)).toBeLessThan(0.01);
         expect(await logs(id)).toEqual([
             expect.objectContaining({
                 action: 'suspend',

@@ -178,13 +178,27 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
     });
 
     const get = (qs = '') => request(app).get(`/admin/reports${qs}`).set(asMod);
+    const getAll = async (qs: string) => {
+        const reports: Record<string, unknown>[] = [];
+        let cursor: string | null = null;
+        let status = 200;
+        do {
+            const page = await get(
+                `${qs}&limit=100${cursor ? `&cursor=${cursor}` : ''}`
+            );
+            status = page.status;
+            reports.push(...page.body.reports);
+            cursor = page.body.next_cursor;
+        } while (cursor);
+        return { status, body: { reports } };
+    };
     const mine = (reports: { report_id: string }[]) =>
         reports
             .map((r) => r.report_id)
             .filter((id) => Object.values(ids).includes(id));
 
     it('status=pending → solo pendientes', async () => {
-        const res = await get('?status=pending&limit=100');
+        const res = await getAll('?status=pending');
         expect(res.status).toBe(200);
         expect(
             res.body.reports.every(
@@ -197,14 +211,14 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
     });
 
     it('since → solo los creados después', async () => {
-        const res = await get('?since=2026-11-03T12:00:00Z&limit=100');
+        const res = await getAll('?since=2026-11-03T12:00:00Z');
         expect(mine(res.body.reports).sort()).toEqual(
             [ids.profile_r1, ids.profile_r2].sort()
         );
     });
 
     it('assigned_to=me → solo los del moderador', async () => {
-        const res = await get('?assigned_to=me&limit=100');
+        const res = await getAll('?assigned_to=me');
         expect(mine(res.body.reports)).toEqual([ids.p1_r2]);
     });
 
@@ -224,7 +238,7 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
     });
 
     it('cada fila trae reportante, dueño, asignado y conteo, sin contenido ni evidencia', async () => {
-        const res = await get('?target_type=post&limit=100');
+        const res = await getAll('?target_type=post');
         const row = res.body.reports.find(
             (r: { report_id: string }) => r.report_id === ids.p1_r2
         );
@@ -255,7 +269,7 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
     });
 
     it('el dueño de un perfil reportado es el propio perfil', async () => {
-        const res = await get('?target_type=profile&limit=100');
+        const res = await getAll('?target_type=profile');
         const row = res.body.reports.find(
             (r: { report_id: string }) => r.report_id === ids.profile_r1
         );
@@ -264,7 +278,7 @@ describe.skipIf(!url)('GET /admin/reports (Postgres)', () => {
     });
 
     it('status acepta varios estados separados por coma', async () => {
-        const res = await get('?status=resolved,dismissed,in_review&limit=100');
+        const res = await getAll('?status=resolved,dismissed,in_review');
         expect(mine(res.body.reports).sort()).toEqual(
             [ids.p1_r2, ids.p2_r1, ids.profile_r2].sort()
         );
