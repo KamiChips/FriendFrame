@@ -93,6 +93,15 @@ La API **no** usa `ffadmin`: usa `app_user`, que solo puede leer y escribir fila
 | `npm start` | Corre `dist/index.js` (lo que corre en Azure) |
 | `npm run lint` / `npm run typecheck` | ESLint / tipos |
 | `npm test` | Pruebas (Vitest) |
+| `npm run migrate:create -- <nombre>` | Crea `migrations/<fecha>_<nombre>.sql` con sus secciones Up y Down |
+| `./scripts/migrate.ps1 up` / `down` | Aplica o revierte migraciones en Azure como `ffadmin` (agrega `--dry-run` para solo ver el SQL) |
+
+### Migraciones
+
+- Se escriben en SQL dentro de `migrations/` y nunca se editan una vez aplicadas: los cambios van en una migración nueva.
+- Corren como `ffadmin`; la API usa `app_user` y no puede cambiar el schema.
+- El historial vive en el schema `migrations`, fuera del alcance de `authenticated`.
+- Toda tabla nueva en `public` hereda permisos de `authenticated` por los default privileges. Cada migración debe hacer `REVOKE` de lo que no necesite y activar RLS.
 
 ## Estructura
 
