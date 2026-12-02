@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from 'express';
+import { z } from 'zod';
 import type { Database } from '../db/with-user.js';
 import {
     HttpError,
@@ -18,6 +19,19 @@ export interface ReportsRouterDeps {
         reportId: string,
         target: EvidenceTarget
     ) => Promise<string>;
+}
+
+const myReportsQuery = z.strictObject({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    before: z.iso.datetime({ offset: true }).optional(),
+});
+
+interface MyReportRow {
+    report_id: string;
+    target_type: string;
+    reason: string;
+    status: string;
+    created_at: Date;
 }
 
 const isUniqueViolation = (e: unknown) =>
@@ -138,6 +152,44 @@ export function reportsRouter({
                 report_id: created.report_id,
                 status: created.status,
             });
+        }
+    );
+
+    router.get(
+        '/reports/me',
+        authenticate,
+        checkAccountStatus,
+        async (req, res, next) => {
+            const query = myReportsQuery.safeParse(req.query);
+            if (!query.success) {
+                res.status(400).json({
+                    error: 'VALIDATION_ERROR',
+                    issues: query.error.issues,
+                });
+                return;
+            }
+
+            try {
+                const reports = await db.withUser(req.user!.id, async (tx) => {
+                    const { rows } = await tx.query<MyReportRow>(
+                        `SELECT report_id, target_type, reason, status, created_at
+                         FROM public.reports
+                         WHERE $2::timestamptz IS NULL OR created_at < $2::timestamptz
+                         ORDER BY created_at DESC, report_id DESC
+                         LIMIT $1`,
+                        [query.data.limit, query.data.before ?? null]
+                    );
+                    return rows;
+                });
+                res.json(
+                    reports.map((report) => ({
+                        ...report,
+                        created_at: report.created_at.toISOString(),
+                    }))
+                );
+            } catch (error) {
+                next(error);
+            }
         }
     );
 

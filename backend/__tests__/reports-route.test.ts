@@ -255,4 +255,71 @@ describe.skipIf(!url)('POST /reports (Postgres)', () => {
             .send(body('99999999-0000-4000-8000-000000000099'));
         expect(res.status).toBe(404);
     });
+
+    async function seedReports(userId: string, count: number) {
+        for (let i = 0; i < count; i++) {
+            await pool.query(
+                `INSERT INTO public.reports (reporter_id, target_type, target_id, reason, created_at)
+                 VALUES ($1, 'post', gen_random_uuid(), 'spam', now() - make_interval(mins => $2))`,
+                [userId, i]
+            );
+        }
+    }
+
+    it('GET /reports/me: A ve sus 3 reportes y B sus 2', async () => {
+        await seedReports(REPORTER, 3);
+        await seedReports(AUTHOR, 2);
+        const { app } = buildApp(db);
+
+        const a = await request(app).get('/reports/me').set(as(REPORTER));
+        const b = await request(app).get('/reports/me').set(as(AUTHOR));
+
+        expect(a.status).toBe(200);
+        expect(a.body).toHaveLength(3);
+        expect(b.body).toHaveLength(2);
+    });
+
+    it('GET /reports/me no expone moderador, notas ni evidencia', async () => {
+        await seedReports(REPORTER, 1);
+        const { app } = buildApp(db);
+        const res = await request(app).get('/reports/me').set(as(REPORTER));
+
+        expect(Object.keys(res.body[0]).sort()).toEqual([
+            'created_at',
+            'reason',
+            'report_id',
+            'status',
+            'target_type',
+        ]);
+    });
+
+    it('GET /reports/me pagina con limit y before', async () => {
+        await seedReports(REPORTER, 3);
+        const { app } = buildApp(db);
+
+        const first = await request(app)
+            .get('/reports/me?limit=2')
+            .set(as(REPORTER));
+        expect(first.body).toHaveLength(2);
+
+        const before = encodeURIComponent(first.body[1].created_at);
+        const rest = await request(app)
+            .get(`/reports/me?limit=2&before=${before}`)
+            .set(as(REPORTER));
+        expect(rest.body).toHaveLength(1);
+        expect(rest.body[0].report_id).not.toBe(first.body[0].report_id);
+    });
+
+    it('GET /reports/me rechaza parámetros inválidos y pide sesión', async () => {
+        const { app } = buildApp(db);
+        expect(
+            (await request(app).get('/reports/me?limit=1000').set(as(REPORTER)))
+                .status
+        ).toBe(400);
+        expect(
+            (await request(app).get('/reports/me?user=otro').set(as(REPORTER)))
+                .status
+        ).toBe(400);
+        expect((await request(app).get('/reports/me')).status).toBe(401);
+    });
 });
