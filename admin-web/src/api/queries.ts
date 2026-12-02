@@ -1,9 +1,14 @@
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 
 import { type AuditQuery, moderation, type ReportQuery, type UserQuery } from "@/services/moderation";
+import { ApiError } from "@/services/api/client";
 
 // cada cuanto se revisa si hay reportes nuevos mientras la cola esta abierta
 export const QUEUE_POLL_MS = 30_000;
+
+const isClientError = (error: unknown) => error instanceof ApiError && error.status < 500;
+
+export const throwOnForbidden = (error: unknown) => error instanceof ApiError && error.status === 403;
 
 export function createQueryClient() {
   return new QueryClient({
@@ -11,7 +16,8 @@ export function createQueryClient() {
       queries: {
         // los datos se consideran frescos 30 s: navegar de ida y vuelta no repite peticiones
         staleTime: 30_000,
-        retry: 1,
+        retry: (failureCount, error) => !isClientError(error) && failureCount < 1,
+        throwOnError: throwOnForbidden,
         refetchOnWindowFocus: true,
       },
       mutations: { retry: 0 },

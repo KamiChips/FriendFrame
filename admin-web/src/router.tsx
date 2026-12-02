@@ -13,9 +13,10 @@ import {
 } from "@/api/queries";
 import { Spinner } from "@/components/common/Feedback";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { RequireRole } from "@/components/layout/RequireRole";
 import { NotFoundPage, RootErrorPage, RouteErrorPage } from "@/pages/ErrorPages";
 import { auditSearchSchema, parseSearch, reportsSearchSchema, usersSearchSchema } from "@/schemas/search";
-import { isNoSession, isUnauthorized } from "@/services/api/client";
+import { isNoSession, sessionEndReasonOf } from "@/services/api/client";
 
 import { toReportQuery } from "./pages/reports/report-query";
 
@@ -54,7 +55,8 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           await queryClient.ensureQueryData(currentUserQuery());
         } catch (error) {
           if (isNoSession(error)) throw redirect("/");
-          if (isUnauthorized(error)) throw redirect("/?session=expired");
+          const reason = sessionEndReasonOf(error);
+          if (reason) throw redirect(`/?session=${reason}`);
           throw error;
         }
         return null;
@@ -102,23 +104,28 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 ensureFound(queryClient.ensureQueryData(userQuery(params.userId!))),
             },
             {
-              path: "audit",
-              lazy: page(() => import("@/pages/AuditPage")),
-              loader: async ({ request }: LoaderFunctionArgs) => {
-                if (!(await isAdmin())) return null;
-                const search = parseSearch(auditSearchSchema, searchOf(request));
-                void queryClient.prefetchQuery(teamQuery());
-                void queryClient.prefetchQuery(auditQuery(search));
-                return null;
-              },
-            },
-            {
-              path: "team",
-              lazy: page(() => import("@/pages/TeamPage")),
-              loader: async () => {
-                if (await isAdmin()) void queryClient.prefetchQuery(teamQuery());
-                return null;
-              },
+              element: <RequireRole minimum="admin" />,
+              children: [
+                {
+                  path: "audit",
+                  lazy: page(() => import("@/pages/AuditPage")),
+                  loader: async ({ request }: LoaderFunctionArgs) => {
+                    if (!(await isAdmin())) return null;
+                    const search = parseSearch(auditSearchSchema, searchOf(request));
+                    void queryClient.prefetchQuery(teamQuery());
+                    void queryClient.prefetchQuery(auditQuery(search));
+                    return null;
+                  },
+                },
+                {
+                  path: "team",
+                  lazy: page(() => import("@/pages/TeamPage")),
+                  loader: async () => {
+                    if (await isAdmin()) void queryClient.prefetchQuery(teamQuery());
+                    return null;
+                  },
+                },
+              ],
             },
             { path: "*", element: <NotFoundPage /> },
           ],

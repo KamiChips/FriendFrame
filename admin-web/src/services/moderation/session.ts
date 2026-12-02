@@ -47,7 +47,7 @@ export function createSessionService(auth: SessionAuth, api: ApiClient): Session
       if (error) throw new AuthError("invalid_credentials");
 
       try {
-        await api<AdminMe>("/admin/me", { notifyUnauthorized: false });
+        await api<AdminMe>("/admin/me", { notifySessionEnd: false });
       } catch (failure) {
         await signOut();
         if (failure instanceof ApiError && failure.status === 403) throw new AuthError("not_authorized");

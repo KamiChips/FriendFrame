@@ -12,23 +12,31 @@ export const NO_SESSION = "NO_SESSION";
 
 export const isNoSession = (error: unknown) => error instanceof ApiError && error.code === NO_SESSION;
 
-export const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
+export type SessionEndReason = "expired" | "suspended" | "banned";
 
-type Handler = () => void;
-let unauthorizedHandler: Handler | null = null;
+type Handler = (reason: SessionEndReason) => void;
+let sessionEndHandler: Handler | null = null;
 
-export function onUnauthorized(handler: Handler) {
-  unauthorizedHandler = handler;
+export function onSessionEnd(handler: Handler) {
+  sessionEndHandler = handler;
   return () => {
-    if (unauthorizedHandler === handler) unauthorizedHandler = null;
+    if (sessionEndHandler === handler) sessionEndHandler = null;
   };
+}
+
+export function sessionEndReasonOf(error: unknown): SessionEndReason | null {
+  if (!(error instanceof ApiError) || error.code === NO_SESSION) return null;
+  if (error.status === 401) return "expired";
+  if (error.status === 403 && error.code === "ACCOUNT_SUSPENDED") return "suspended";
+  if (error.status === 403 && error.code === "ACCOUNT_BANNED") return "banned";
+  return null;
 }
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
-  notifyUnauthorized?: boolean;
+  notifySessionEnd?: boolean;
 }
 
 export interface ApiClientConfig {
@@ -47,7 +55,7 @@ async function errorCode(res: Response) {
 export function createApiClient({ baseUrl, getToken }: ApiClientConfig): ApiClient {
   const root = baseUrl.replace(/\/+$/, "");
 
-  return async (path, { method = "GET", body, signal, notifyUnauthorized = true } = {}) => {
+  return async (path, { method = "GET", body, signal, notifySessionEnd = true } = {}) => {
     const headers: Record<string, string> = { Accept: "application/json" };
 
     if (getToken) {
@@ -66,7 +74,8 @@ export function createApiClient({ baseUrl, getToken }: ApiClientConfig): ApiClie
 
     if (!res.ok) {
       const error = new ApiError(res.status, await errorCode(res));
-      if (res.status === 401 && notifyUnauthorized) unauthorizedHandler?.();
+      const reason = sessionEndReasonOf(error);
+      if (reason && notifySessionEnd) sessionEndHandler?.(reason);
       throw error;
     }
     return res.json();

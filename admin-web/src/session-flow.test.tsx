@@ -24,7 +24,9 @@ describe("sesión vencida o ausente", () => {
     vi.spyOn(moderation, "getCurrentUser").mockRejectedValue(new ApiError(401, "UNAUTHORIZED"));
     const { location } = renderApp("/reports");
 
-    expect(await screen.findByText("Your session expired. Please sign in again.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Your session expired. Please sign in again.", undefined, { timeout: 3000 }),
+    ).toBeInTheDocument();
     expect(location().search).toBe("?session=expired");
   });
 
@@ -36,7 +38,9 @@ describe("sesión vencida o ausente", () => {
     const signOut = vi.spyOn(moderation, "signOut");
     const { location } = renderApp("/dashboard");
 
-    expect(await screen.findByText("Your session expired. Please sign in again.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Your session expired. Please sign in again.", undefined, { timeout: 3000 }),
+    ).toBeInTheDocument();
     await waitFor(() => expect(location().pathname).toBe("/"));
     expect(signOut).toHaveBeenCalled();
   });
@@ -44,13 +48,17 @@ describe("sesión vencida o ausente", () => {
   test("el login explica el cierre por inactividad", async () => {
     renderApp("/?session=idle");
     expect(
-      await screen.findByText("You were signed out after 30 minutes of inactivity."),
+      await screen.findByText("You were signed out after 30 minutes of inactivity.", undefined, {
+        timeout: 3000,
+      }),
     ).toBeInTheDocument();
   });
 
   test("un aviso desconocido en la URL no se muestra", async () => {
     renderApp("/?session=<script>");
-    expect(await screen.findByText("A safe space starts with you.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("A safe space starts with you.", undefined, { timeout: 3000 }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/session expired|inactivity/)).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { afterEach, vi } from "vitest";
 
-import { ApiError, createApiClient, isNoSession, onUnauthorized } from "./client";
+import { ApiError, createApiClient, isNoSession, onSessionEnd } from "./client";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -31,19 +31,19 @@ describe("cliente de la API", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test("un 401 avisa a la app; con notifyUnauthorized: false no", async () => {
+  test("un 401 avisa que la sesión venció; con notifySessionEnd: false no", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => json(401, { error: "UNAUTHORIZED" })),
     );
     const handler = vi.fn();
-    const stop = onUnauthorized(handler);
+    const stop = onSessionEnd(handler);
     const api = createApiClient({ baseUrl: "https://api.test", getToken: async () => "vencido" });
 
     await expect(api("/admin/metrics")).rejects.toEqual(new ApiError(401, "UNAUTHORIZED"));
-    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith("expired");
 
-    await expect(api("/admin/me", { notifyUnauthorized: false })).rejects.toBeInstanceOf(ApiError);
+    await expect(api("/admin/me", { notifySessionEnd: false })).rejects.toBeInstanceOf(ApiError);
     expect(handler).toHaveBeenCalledTimes(1);
     stop();
   });
@@ -55,5 +55,33 @@ describe("cliente de la API", () => {
     );
     const api = createApiClient({ baseUrl: "https://api.test", getToken: async () => "t" });
     await expect(api("/admin/me")).rejects.toEqual(new ApiError(403, "ACCOUNT_BANNED"));
+  });
+
+  test("un 403 por sanción termina la sesión; un 403 por rol no", async () => {
+    const handler = vi.fn();
+    const stop = onSessionEnd(handler);
+    const api = createApiClient({ baseUrl: "https://api.test", getToken: async () => "t" });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(403, { error: "ACCOUNT_BANNED" })),
+    );
+    await expect(api("/admin/metrics")).rejects.toBeInstanceOf(ApiError);
+    expect(handler).toHaveBeenLastCalledWith("banned");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(403, { error: "ACCOUNT_SUSPENDED" })),
+    );
+    await expect(api("/admin/metrics")).rejects.toBeInstanceOf(ApiError);
+    expect(handler).toHaveBeenLastCalledWith("suspended");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(403, { error: "FORBIDDEN" })),
+    );
+    await expect(api("/admin/audit")).rejects.toBeInstanceOf(ApiError);
+    expect(handler).toHaveBeenCalledTimes(2);
+    stop();
   });
 });

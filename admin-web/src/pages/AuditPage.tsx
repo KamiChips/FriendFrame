@@ -1,7 +1,7 @@
-import { keepPreviousData, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 
-import { auditQuery, currentUserQuery, teamQuery } from "@/api/queries";
+import { auditQuery, teamQuery } from "@/api/queries";
 import { Chip } from "@/components/common/Chip";
 import { type Column, DataTable } from "@/components/common/DataTable";
 import { Spinner, StatePanel } from "@/components/common/Feedback";
@@ -12,8 +12,6 @@ import { ALL, auditActionOptions, fromOption } from "@/constants/filters";
 import { auditActions } from "@/constants/team";
 import { type AuditSearch, auditSearchSchema, parseSearch, toSearch } from "@/schemas/search";
 import type { AuditEntry } from "@/types/moderation";
-
-import { ErrorPage } from "./ErrorPages";
 
 const columns: Column<AuditEntry>[] = [
   {
@@ -67,13 +65,6 @@ const columns: Column<AuditEntry>[] = [
 ];
 
 export default function AuditPage() {
-  const { data: currentUser } = useSuspenseQuery(currentUserQuery());
-  // la bitacora es solo para admins
-  if (currentUser.role !== "admin") return <ErrorPage kind="forbidden" />;
-  return <AuditLog />;
-}
-
-function AuditLog() {
   const [params, setParams] = useSearchParams();
   const search = parseSearch(auditSearchSchema, params);
   const audit = useQuery({ ...auditQuery(search), placeholderData: keepPreviousData });

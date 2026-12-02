@@ -28,7 +28,7 @@ describe("sesión del panel", () => {
   test("un moderador inicia sesión y se valida con /admin/me", async () => {
     const { service, api, auth } = setup({ me: async () => moderator });
     await expect(service.signIn(credentials)).resolves.toBeUndefined();
-    expect(api).toHaveBeenCalledWith("/admin/me", { notifyUnauthorized: false });
+    expect(api).toHaveBeenCalledWith("/admin/me", { notifySessionEnd: false });
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 

@@ -9,6 +9,8 @@ export const authErrorMessages: Record<AuthErrorReason, string> = {
 export const sessionNotices = {
   expired: "Your session expired. Please sign in again.",
   idle: "You were signed out after 30 minutes of inactivity.",
+  suspended: "Your account is suspended, so you were signed out.",
+  banned: "Your account was banned, so you were signed out.",
 } as const;
 
 export type SessionNotice = keyof typeof sessionNotices;

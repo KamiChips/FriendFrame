@@ -7,6 +7,7 @@ import { ErrorMessage } from "@/components/common/Feedback";
 import { Page } from "@/components/layout/Page";
 import { type ErrorKind, errorPages } from "@/constants/feedback";
 import { sections } from "@/constants/navigation";
+import { ApiError } from "@/services/api/client";
 
 // pagina de error dentro de la consola: sin permiso, inexistente o inesperado
 export function ErrorPage({ kind }: { kind: ErrorKind }) {
@@ -39,10 +40,17 @@ export function ErrorPage({ kind }: { kind: ErrorKind }) {
 
 export const NotFoundPage = () => <ErrorPage kind="not-found" />;
 
+function errorKindOf(error: unknown): ErrorKind {
+  const status = isRouteErrorResponse(error) || error instanceof ApiError ? error.status : null;
+  if (status === 403) return "forbidden";
+  if (status === 404) return "not-found";
+  return "unexpected";
+}
+
 // limite de errores de las paginas de la consola: un 404 del loader muestra "no encontrado"
 export function RouteErrorPage() {
   const error = useRouteError();
-  const kind: ErrorKind = isRouteErrorResponse(error) && error.status === 404 ? "not-found" : "unexpected";
+  const kind = errorKindOf(error);
   if (kind === "unexpected") console.error(error);
   return <ErrorPage kind={kind} />;
 }

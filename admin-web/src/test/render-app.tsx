@@ -4,12 +4,16 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 
 import { App } from "@/App";
+import { throwOnForbidden } from "@/api/queries";
 import { moderation } from "@/services/moderation";
 
 // monta la app completa (router real, TanStack Query y servicio simulado) en una ruta
 export function renderApp(path = "/dashboard") {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: 0 }, mutations: { retry: 0 } },
+    defaultOptions: {
+      queries: { retry: false, staleTime: 0, throwOnError: throwOnForbidden },
+      mutations: { retry: 0 },
+    },
   });
   let router: ReturnType<typeof createMemoryRouter> | undefined;
   const user = userEvent.setup();

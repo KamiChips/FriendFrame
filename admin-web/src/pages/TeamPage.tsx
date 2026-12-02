@@ -1,12 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { useAddMember, useRemoveRole } from "@/api/mutations";
-import { currentUserQuery, teamQuery, usersQuery } from "@/api/queries";
+import { teamQuery, usersQuery } from "@/api/queries";
 import { Chip } from "@/components/common/Chip";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { type Column, DataTable } from "@/components/common/DataTable";
@@ -27,18 +27,9 @@ import { type AddMemberValues, addMemberSchema } from "@/schemas/forms";
 import { parseSearch, teamSearchSchema, toSearch } from "@/schemas/search";
 import type { TeamMember, TeamRole } from "@/types/moderation";
 
-import { ErrorPage } from "./ErrorPages";
-
 const roles: TeamRole[] = ["admin", "moderator"];
 
 export default function TeamPage() {
-  const { data: currentUser } = useSuspenseQuery(currentUserQuery());
-  // gestionar el equipo es solo para admins
-  if (currentUser.role !== "admin") return <ErrorPage kind="forbidden" />;
-  return <Team />;
-}
-
-function Team() {
   const team = useQuery(teamQuery());
   const addMember = useAddMember();
   const removeRole = useRemoveRole();
