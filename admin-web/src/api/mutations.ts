@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { actionFailedToast, resolutionErrors } from "@/constants/feedback";
+import { actionFailedToast, apiErrorMessages } from "@/constants/feedback";
 import { ApiError } from "@/services/api/client";
 import { CaseTakenError, type Credentials, moderation } from "@/services/moderation";
 import type { Resolution, TeamRole } from "@/types/moderation";
@@ -16,7 +16,15 @@ function useModerationMutation<Variables, Result>(mutationFn: (variables: Variab
   return useMutation({
     mutationFn,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
-    onError: () => toast.error(actionFailedToast.title, { description: actionFailedToast.message }),
+    onError: (error) => {
+      const message = error instanceof ApiError ? apiErrorMessages[error.code] : undefined;
+      if (message) {
+        toast.error(message);
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        return;
+      }
+      toast.error(actionFailedToast.title, { description: actionFailedToast.message });
+    },
   });
 }
 
@@ -48,7 +56,7 @@ export function useResolveReport() {
       moderation.resolveReport(reportId, resolution),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
     onError: (error) => {
-      const message = error instanceof ApiError ? resolutionErrors[error.code] : undefined;
+      const message = error instanceof ApiError ? apiErrorMessages[error.code] : undefined;
       if (message) {
         toast.error(message);
         void queryClient.invalidateQueries({ queryKey: keys.all });

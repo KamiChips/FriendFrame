@@ -340,7 +340,7 @@ export function createMockModerationService({ latencyMs = 0 }: MockOptions = {})
           (!query.moderator || entry.moderator === query.moderator) &&
           (!query.action || entry.action === query.action),
       );
-      return { entries, total: entries.length, dateRangeLabel: "1–8 Nov 2026" };
+      return { entries, total: entries.length, dateRangeLabel: "1–8 Nov 2026", nextCursor: null };
     },
 
     async getTeam() {

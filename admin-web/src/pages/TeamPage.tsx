@@ -87,13 +87,19 @@ export default function TeamPage() {
           <Button
             variant="destructive"
             aria-label={`Remove role from ${member.handle}`}
-            disabled={member.isCurrentUser}
+            disabled={member.isCurrentUser || member.isLastAdmin}
             onClick={() => setRemoving(member)}
           >
             Remove role
           </Button>
-          {member.isCurrentUser && (
+          {member.isCurrentUser ? (
             <span className="rounded-md bg-soft px-2 py-1 text-[11px]">You can't remove your own role</span>
+          ) : (
+            member.isLastAdmin && (
+              <span className="rounded-md bg-soft px-2 py-1 text-[11px]">
+                The only admin can't be removed
+              </span>
+            )
           )}
         </div>
       ),

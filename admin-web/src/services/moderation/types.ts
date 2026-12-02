@@ -77,12 +77,15 @@ export interface UserPage {
 export interface AuditQuery {
   moderator?: string;
   action?: AuditAction;
+  from?: string;
+  to?: string;
 }
 
 export interface AuditPage {
   entries: AuditEntry[];
   total: number;
   dateRangeLabel: string;
+  nextCursor: string | null;
 }
 
 export interface TeamData {
@@ -114,7 +117,7 @@ export interface ModerationService {
   restoreAccount(userId: string, notes: string): Promise<void>;
   restoreContent(userId: string, contentId: string, notes?: string): Promise<void>;
 
-  getAuditLog(query: AuditQuery): Promise<AuditPage>;
+  getAuditLog(query: AuditQuery, cursor?: string | null): Promise<AuditPage>;
 
   getTeam(): Promise<TeamData>;
   addMember(userId: string, role: TeamRole): Promise<void>;

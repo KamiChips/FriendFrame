@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 
 import { auditQuery, teamQuery } from "@/api/queries";
@@ -8,6 +8,7 @@ import { Spinner, StatePanel } from "@/components/common/Feedback";
 import { FilterSelect } from "@/components/common/FilterSelect";
 import { Icon } from "@/components/common/Icon";
 import { Page } from "@/components/layout/Page";
+import { Button } from "@/components/ui/button";
 import { ALL, auditActionOptions, fromOption } from "@/constants/filters";
 import { auditActions } from "@/constants/team";
 import { type AuditSearch, auditSearchSchema, parseSearch, toSearch } from "@/schemas/search";
@@ -67,7 +68,9 @@ const columns: Column<AuditEntry>[] = [
 export default function AuditPage() {
   const [params, setParams] = useSearchParams();
   const search = parseSearch(auditSearchSchema, params);
-  const audit = useQuery({ ...auditQuery(search), placeholderData: keepPreviousData });
+  const audit = useInfiniteQuery({ ...auditQuery(search), placeholderData: keepPreviousData });
+  const firstPage = audit.data?.pages[0];
+  const entries = audit.data?.pages.flatMap((page) => page.entries) ?? [];
   // las opciones de moderador salen del equipo actual
   const { data: team } = useQuery(teamQuery());
   const moderatorOptions = [
@@ -98,12 +101,28 @@ export default function AuditPage() {
           options={auditActionOptions}
           onChange={(value) => update({ action: fromOption(value) as AuditSearch["action"] })}
         />
-        {/* el rango de fechas todavia no se puede elegir: se muestra el que cubre el registro */}
-        {audit.data && (
-          <span className="flex h-11 items-center rounded-xl border border-line bg-surface px-3.5 text-[15px]">
-            {audit.data.dateRangeLabel}
-          </span>
-        )}
+        <label className="flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-[15px]">
+          From
+          <input
+            type="date"
+            aria-label="From"
+            className="bg-transparent outline-none"
+            value={search.from ?? ""}
+            max={search.to}
+            onChange={(event) => update({ from: event.target.value || undefined })}
+          />
+        </label>
+        <label className="flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-[15px]">
+          To
+          <input
+            type="date"
+            aria-label="To"
+            className="bg-transparent outline-none"
+            value={search.to ?? ""}
+            min={search.from}
+            onChange={(event) => update({ to: event.target.value || undefined })}
+          />
+        </label>
         <button type="button" className="text-sm text-link hover:underline" onClick={() => setParams("")}>
           Clear filters
         </button>
@@ -122,19 +141,32 @@ export default function AuditPage() {
           onAction={() => void audit.refetch()}
         />
       ) : (
-        <DataTable
-          label="Moderation audit log"
-          columns={columns}
-          rows={audit.data.entries}
-          getRowKey={(entry) => entry.id}
-          rowHeight={64}
-          density="regular"
-          footer={
-            <p className="flex h-[58px] items-center px-5 text-[13px] text-muted-foreground">
-              {audit.data.entries.length} of {audit.data.total} actions · Local time
-            </p>
-          }
-        />
+        <>
+          <DataTable
+            label="Moderation audit log"
+            columns={columns}
+            rows={entries}
+            getRowKey={(entry) => entry.id}
+            rowHeight={64}
+            density="regular"
+            footer={
+              <p className="flex h-[58px] items-center px-5 text-[13px] text-muted-foreground">
+                {entries.length} of {firstPage?.total ?? entries.length} actions · {firstPage?.dateRangeLabel}{" "}
+                · Local time
+              </p>
+            }
+          />
+          {audit.hasNextPage && (
+            <Button
+              variant="outline"
+              className="self-center"
+              disabled={audit.isFetchingNextPage}
+              onClick={() => void audit.fetchNextPage()}
+            >
+              {audit.isFetchingNextPage ? "Loading…" : "Load more"}
+            </Button>
+          )}
+        </>
       )}
 
       <p className="flex items-center gap-2 text-[13px] text-muted-foreground">

@@ -79,6 +79,7 @@ export function createApiClient({ baseUrl, getToken }: ApiClientConfig): ApiClie
       if (reason && notifySessionEnd) sessionEndHandler?.(reason);
       throw error;
     }
-    return res.json();
+    const text = await res.text();
+    return text ? JSON.parse(text) : undefined;
   };
 }

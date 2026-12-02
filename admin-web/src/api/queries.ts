@@ -99,7 +99,12 @@ export const userQuery = (id: string) =>
   queryOptions({ queryKey: keys.user(id), queryFn: () => moderation.getUser(id) });
 
 export const auditQuery = (query: AuditQuery) =>
-  queryOptions({ queryKey: keys.audit(query), queryFn: () => moderation.getAuditLog(query) });
+  infiniteQueryOptions({
+    queryKey: keys.audit(query),
+    queryFn: ({ pageParam }) => moderation.getAuditLog(query, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+  });
 
 export const teamQuery = () => queryOptions({ queryKey: keys.team(), queryFn: () => moderation.getTeam() });
 

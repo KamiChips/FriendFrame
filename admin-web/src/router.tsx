@@ -115,7 +115,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                     if (!(await isAdmin())) return null;
                     const search = parseSearch(auditSearchSchema, searchOf(request));
                     void queryClient.prefetchQuery(teamQuery());
-                    void queryClient.prefetchQuery(auditQuery(search));
+                    void queryClient.prefetchInfiniteQuery(auditQuery(search));
                     return null;
                   },
                 },

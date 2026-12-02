@@ -223,6 +223,7 @@ export interface TeamMember extends UserRef {
   grantedBy: string | null;
   joinedAt: string;
   isCurrentUser?: boolean;
+  isLastAdmin?: boolean;
 }
 
 // miembro del equipo con la sesion abierta
