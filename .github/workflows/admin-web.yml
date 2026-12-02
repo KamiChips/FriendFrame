@@ -44,6 +44,16 @@ jobs:
           VITE_API_URL: ${{ vars.API_URL }}
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_BLOB_URL: ${{ vars.BLOB_URL }}
+      - name: Verificar headers de seguridad
+        run: |
+          csp=$(jq -r '.globalHeaders["Content-Security-Policy"]' dist/staticwebapp.config.json)
+          echo "$csp"
+          grep -q "frame-ancestors 'none'" <<< "$csp"
+          grep -q "connect-src 'self' ${VITE_API_URL%/}" <<< "$csp"
+          ! grep -q "unsafe-eval" <<< "$csp"
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
       - uses: actions/upload-artifact@v4
         with:
           name: admin-web-dist
