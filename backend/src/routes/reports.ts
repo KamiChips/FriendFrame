@@ -5,6 +5,7 @@ import {
     resolveTarget,
     type REPORT_TARGETS,
 } from '../helpers/resolve-target.js';
+import { reportRateLimit } from '../middleware/report-limit.js';
 import { Report } from '../schemas/report-schema.js';
 import type { EvidenceTarget } from '../services/evidence.js';
 
@@ -34,6 +35,7 @@ export function reportsRouter({
         '/reports',
         authenticate,
         checkAccountStatus,
+        reportRateLimit(),
         async (req, res, next) => {
             const parsed = Report.safeParse(req.body);
             if (!parsed.success) {
