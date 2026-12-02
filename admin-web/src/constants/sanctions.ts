@@ -72,7 +72,7 @@ export const resolutionActions: {
 // duraciones de suspension ofrecidas, en dias
 export const suspensionDurations = [1, 3, 7, 14, 30];
 
-const HIDEABLE: ContentType[] = ["post", "fragment", "comment"];
+const HIDEABLE: ContentType[] = ["post", "fragment", "comment", "chat_message"];
 
 export const actionsFor = (contentType: ContentType) =>
   resolutionActions.filter((option) => option.key !== "hide_content" || HIDEABLE.includes(contentType));

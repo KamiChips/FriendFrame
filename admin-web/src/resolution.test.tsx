@@ -49,14 +49,14 @@ async function openCase(detail: ReportDetail) {
 }
 
 describe("formulario de acciones", () => {
-  test("un reporte de perfil o de mensaje no ofrece ocultar contenido", async () => {
+  test("un reporte de perfil no ofrece ocultar contenido; uno de mensaje sí", async () => {
     const first = await openCase(myCase("profile"));
     expect(screen.queryByRole("radio", { name: "Hide content" })).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Ban author" })).toBeInTheDocument();
     first.unmount();
 
     const second = await openCase(myCase("chat_message"));
-    expect(screen.queryByRole("radio", { name: "Hide content" })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Hide content" })).toBeInTheDocument();
     second.unmount();
 
     await openCase(myCase("post"));

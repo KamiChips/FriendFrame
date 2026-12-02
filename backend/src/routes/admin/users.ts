@@ -12,7 +12,7 @@ const restoreUserBody = z.strictObject({
 const restoreContentBody = z.strictObject({
     notes: z.string().trim().max(1000).optional(),
 });
-const contentTypeSchema = z.enum(['post', 'fragment', 'comment']);
+const contentTypeSchema = z.enum(['post', 'fragment', 'comment', 'message']);
 
 interface ProfileRow {
     user_id: string;
@@ -89,6 +89,8 @@ const HIDDEN_CONTENT_SQL: Record<z.infer<typeof contentTypeSchema>, string> = {
         'UPDATE public.fragments SET hidden_at = NULL WHERE fragment_id = $1 AND hidden_at IS NOT NULL RETURNING fragment_id',
     comment:
         'UPDATE public.comments SET hidden_at = NULL WHERE comment_id = $1 AND hidden_at IS NOT NULL RETURNING comment_id',
+    message:
+        'UPDATE public.messages SET hidden_at = NULL WHERE message_id = $1 AND hidden_at IS NOT NULL RETURNING message_id',
 };
 
 const SEARCH_LIMIT = 20;
@@ -151,7 +153,7 @@ const hiddenCursor = z.object({
 });
 
 interface HiddenRow {
-    type: 'post' | 'fragment' | 'comment';
+    type: 'post' | 'fragment' | 'comment' | 'message';
     id: string;
     hidden_at: Date;
     cursor_ts: string;
@@ -174,6 +176,9 @@ const HIDDEN_SQL = `
         UNION ALL
         SELECT 'comment', comment_id, hidden_at, content, NULL, NULL
         FROM public.comments WHERE user_id = $1 AND hidden_at IS NOT NULL
+        UNION ALL
+        SELECT 'message', message_id, hidden_at, content, NULL, NULL
+        FROM public.messages WHERE sender_id = $1 AND hidden_at IS NOT NULL
     )
     SELECT h.type, h.id, h.hidden_at, h.hidden_at::text AS cursor_ts, h.text, h.media,
            owner.username AS owner_username,

@@ -57,6 +57,8 @@ const HIDE_SQL: Partial<Record<REPORT_TARGETS, string>> = {
         'UPDATE public.fragments SET hidden_at = now() WHERE fragment_id = $1 AND hidden_at IS NULL',
     [REPORT_TARGETS.comment]:
         'UPDATE public.comments SET hidden_at = now() WHERE comment_id = $1 AND hidden_at IS NULL',
+    [REPORT_TARGETS.message]:
+        'UPDATE public.messages SET hidden_at = now() WHERE message_id = $1 AND hidden_at IS NULL',
 };
 
 const SANCTIONS = new Set(['warn', 'suspend', 'ban']);

@@ -149,4 +149,19 @@ describe("adaptador de usuarios", () => {
     });
     await expect(users.getUser("missing")).resolves.toBeNull();
   });
+
+  test("un mensaje oculto se muestra como mensaje de chat y se restaura como message", async () => {
+    const message: ApiHiddenItem = { ...hiddenItem, type: "message", id: "m-1" };
+    const api = vi.fn(async (path: string) => {
+      if (path.endsWith("/hidden-content?limit=50")) return { items: [message] };
+      if (path === `/admin/users/${USER}`) return profile;
+      return {};
+    }) as unknown as ApiClient & ReturnType<typeof vi.fn>;
+    const users = createUsersApi(api);
+
+    const result = await users.getUser(USER);
+    expect(result?.hiddenContent[0]?.contentType).toBe("chat_message");
+    await users.restoreContent(USER, "m-1");
+    expect(api).toHaveBeenLastCalledWith("/admin/content/message/m-1/restore", { method: "POST", body: {} });
+  });
 });

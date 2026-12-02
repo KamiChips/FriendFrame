@@ -64,7 +64,7 @@ const DETAIL_SQL = `
                WHEN r.target_type = 'profile'
                    THEN CASE WHEN author.user_id IS NULL THEN 'deleted' ELSE 'visible' END
                WHEN COALESCE(p.post_id, f.fragment_id, c.comment_id, m.message_id) IS NULL THEN 'deleted'
-               WHEN COALESCE(p.hidden_at, f.hidden_at, c.hidden_at) IS NOT NULL THEN 'hidden'
+               WHEN COALESCE(p.hidden_at, f.hidden_at, c.hidden_at, m.hidden_at) IS NOT NULL THEN 'hidden'
                ELSE 'visible'
            END AS content_state
     FROM public.reports r

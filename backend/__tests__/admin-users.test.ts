@@ -248,7 +248,7 @@ describe.skipIf(!url)('usuarios en el panel (Postgres)', () => {
         expect(
             (
                 await request(app)
-                    .post(`/admin/content/message/${CARLOS}/restore`)
+                    .post(`/admin/content/profile/${CARLOS}/restore`)
                     .set(as(MOD))
                     .send({})
             ).status

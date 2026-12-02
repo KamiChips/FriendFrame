@@ -64,7 +64,7 @@ export interface ApiUserProfile {
 }
 
 export interface ApiHiddenItem {
-  type: "post" | "fragment" | "comment";
+  type: "post" | "fragment" | "comment" | "message";
   id: string;
   hidden_at: string;
   excerpt: string | null;
@@ -146,7 +146,7 @@ export function toUserAccount(user: ApiSearchUser, now = Date.now()): UserAccoun
 export function toHiddenContent(item: ApiHiddenItem): HiddenContent {
   return {
     id: item.id,
-    contentType: item.type,
+    contentType: item.type === "message" ? "chat_message" : item.type,
     reportId: item.report_id ?? undefined,
     reportCode: item.report_id ? reportCode(item.report_id) : undefined,
     profileOwnerHandle: item.account_owner ? `@${item.account_owner.username}` : null,
