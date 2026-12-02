@@ -8,6 +8,9 @@ const envSchema = z.object({
     DATABASE_URL: z.url(),
     BLOB_CONNECTION_STRING: z.string().min(1),
     JWT_SECRET: z.string().min(32),
+    // Sin SUPABASE_URL las rutas protegidas responden 503 AUTH_NOT_CONFIGURED
+    SUPABASE_URL: z.url().optional(),
+    SUPABASE_JWT_SECRET: z.string().min(32).optional(),
     CORS_ORIGINS: z
         .string()
         .min(1)

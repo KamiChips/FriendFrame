@@ -2,11 +2,17 @@ import request from "supertest";
 import { createApp } from "../src/app.js";
 import { describe, it, expect } from 'vitest';
 
-const app = createApp();
+// La primera parte del token de prueba es el id del usuario; solo "mod" tiene rol
+const app = createApp({
+    verifyToken: async (token) => ({ id: token.split(".")[0] ?? "" }),
+    getStaffRole: async (userId) => (userId === "mod" ? "moderator" : null),
+});
+const tokenFor = (userId: string) => ({ Authorization: `Bearer ${userId}.e30.firma` });
+const staff = tokenFor("mod");
 
 describe(" GET /admin/metrics (placeholder)", () => {
     it("responde 200 con la estructura esperada", async() => {
-        const res = await request(app).get("/admin/metrics"); //agregar .set(adminAuth) con F3-13
+        const res = await request(app).get("/admin/metrics").set(staff);
         expect(res.status).toBe(200);
 
         expect(res.body.open_reports).toEqual(
@@ -34,18 +40,26 @@ describe(" GET /admin/metrics (placeholder)", () => {
     });
 
     it("open_reports.total es pending + in_review", async () => {
-        const res = await request(app).get("/admin/metrics");
+        const res = await request(app).get("/admin/metrics").set(staff);
         const { pending, in_review, total } = res.body.open_reports;
         expect(total).toBe(pending + in_review);
     });
 
     it("no exponde datos personales ni IDs", async () => {
-        const res = await request(app).get("/admin/metrics");
+        const res = await request(app).get("/admin/metrics").set(staff);
         expect(JSON.stringify(res.body)).not.toMatch(/user_id|email|reporter|"id"/);
     });
 
-    // Pendientes hasta tener F3-13 y la base conectada
-    it.todo("sin token → 401");
-    it.todo("usuario no admin → 403");
+    it("sin token → 401", async () => {
+        const res = await request(app).get("/admin/metrics");
+        expect(res.status).toBe(401);
+    });
+
+    it("usuario sin rol → 403", async () => {
+        const res = await request(app).get("/admin/metrics").set(tokenFor("normal"));
+        expect(res.status).toBe(403);
+    });
+
+    // Pendiente hasta tener la base conectada
     it.todo("con 5 pending y 3 resolved → la respuesta coincide con la base");
 })

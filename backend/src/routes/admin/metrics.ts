@@ -1,6 +1,5 @@
 // TODO: remplazar cada bloque por su consulta en la base
 import { Router, Request, Response } from "express";
-import { requireAdmin } from "../../middleware/auth.js"; //placeholder
 
 const router = Router();
 
@@ -35,7 +34,7 @@ async function getMetrics() {
     };
 }
 
-router.get("/admin/metrics", requireAdmin, async (_req: Request, res: Response) => {
+router.get("/metrics", async (_req: Request, res: Response) => {
     try {
         res.json(await getMetrics());
     } catch {
