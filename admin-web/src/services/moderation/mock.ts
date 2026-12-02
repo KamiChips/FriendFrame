@@ -1,6 +1,6 @@
 import type { CurrentUser } from "@/types/moderation";
 import { auditEntries, teamMembers } from "@/fixtures/audit";
-import { metrics, reasons, reviewCases, weeklyReports } from "@/fixtures/dashboard";
+import { reviewCases } from "@/fixtures/dashboard";
 import { pendingReport, unavailableEvidence } from "@/fixtures/report-detail";
 import { reports } from "@/fixtures/reports";
 import { adminUser, moderatorUser, teamEmailDomain } from "@/fixtures/session";
@@ -189,17 +189,6 @@ export function createMockModerationService({ latencyMs = 0 }: MockOptions = {})
     },
     async getSectionCounts() {
       return { reports: state.reports.filter((report) => report.status !== "resolved").length };
-    },
-
-    async getDashboard() {
-      return {
-        adminName: "Admin",
-        dateLabel: "November 8, 2026",
-        metrics,
-        weeklyReports,
-        reasons,
-        reviewCases,
-      };
     },
 
     async getReports(query) {

@@ -4,7 +4,7 @@ import { data, type LoaderFunctionArgs, redirect, type RouteObject } from "react
 import {
   auditQuery,
   currentUserQuery,
-  dashboardQuery,
+  myCasesQuery,
   reportQuery,
   reportsQuery,
   teamQuery,
@@ -16,6 +16,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { RequireRole } from "@/components/layout/RequireRole";
 import { NotFoundPage, RootErrorPage, RouteErrorPage } from "@/pages/ErrorPages";
 import { auditSearchSchema, parseSearch, reportsSearchSchema, usersSearchSchema } from "@/schemas/search";
+import { adminMetricQuery } from "@/services/admin/admin";
 import { isNoSession, sessionEndReasonOf } from "@/services/api/client";
 
 import { toReportQuery } from "./pages/reports/report-query";
@@ -69,7 +70,8 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               path: "dashboard",
               lazy: page(() => import("@/pages/DashboardPage")),
               loader: () => {
-                void queryClient.prefetchQuery(dashboardQuery());
+                void queryClient.prefetchQuery(adminMetricQuery());
+                void queryClient.prefetchQuery(myCasesQuery());
                 return null;
               },
             },

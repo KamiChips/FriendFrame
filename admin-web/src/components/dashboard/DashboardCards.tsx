@@ -121,60 +121,67 @@ export function DonutChartCard({
     <Card className="min-w-0 gap-5 p-[22px]">
       <h2 className={cardTitle}>{title}</h2>
 
-      <div className="flex items-center gap-[22px]">
-        <div className="relative size-[164px] shrink-0">
-          <ChartContainer config={config} className="aspect-square size-[164px]">
-            <PieChart>
-              <ChartTooltip content={<ChartTooltipContent nameKey="label" hideLabel />} />
-              <Pie
-                data={reasons}
-                dataKey="percent"
-                nameKey="label"
-                innerRadius={60}
-                outerRadius={82}
-                paddingAngle={1}
-                startAngle={90}
-                endAngle={-270}
-                stroke="none"
-              >
-                {reasons.map((reason, index) => (
-                  <Cell key={reason.label} fill={seriesColor(index)} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ChartContainer>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-            <span className="text-[32px] leading-[38px] font-bold">{total}%</span>
-            <span className="text-xs text-muted-foreground">{periodLabel}</span>
+      {reasons.length === 0 ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">No reports yet.</p>
+      ) : (
+        <div className="flex items-center gap-[22px]">
+          <div className="relative size-[164px] shrink-0">
+            <ChartContainer config={config} className="aspect-square size-[164px]">
+              <PieChart>
+                <ChartTooltip content={<ChartTooltipContent nameKey="label" hideLabel />} />
+                <Pie
+                  data={reasons}
+                  dataKey="percent"
+                  nameKey="label"
+                  innerRadius={60}
+                  outerRadius={82}
+                  paddingAngle={1}
+                  startAngle={90}
+                  endAngle={-270}
+                  stroke="none"
+                >
+                  {reasons.map((reason, index) => (
+                    <Cell key={reason.label} fill={seriesColor(index)} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ChartContainer>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+              <span className="text-[32px] leading-[38px] font-bold">{total}%</span>
+              <span className="text-xs text-muted-foreground">{periodLabel}</span>
+            </div>
           </div>
-        </div>
 
-        <ul className="flex min-w-0 flex-1 flex-col gap-3">
-          {reasons.map((reason, index) => (
-            <li key={reason.label} className="flex items-center gap-2 text-[13px] leading-4">
-              <span className="size-2 rounded-full" style={{ backgroundColor: seriesColor(index) }} />
-              <span className="min-w-0 flex-1">{reason.label}</span>
-              <span className="font-bold">{reason.percent}%</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+          <ul className="flex min-w-0 flex-1 flex-col gap-3">
+            {reasons.map((reason, index) => (
+              <li key={reason.label} className="flex items-center gap-2 text-[13px] leading-4">
+                <span className="size-2 rounded-full" style={{ backgroundColor: seriesColor(index) }} />
+                <span className="min-w-0 flex-1">{reason.label}</span>
+                <span className="font-bold">{reason.percent}%</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {highlight && <p className="text-[13px] leading-4 text-muted-foreground">{highlight}</p>}
     </Card>
   );
 }
 
-export function ReviewCasesCard({ cases }: { cases: ReviewCase[] }) {
+export function ReviewCasesCard({ cases, total = cases.length }: { cases: ReviewCase[]; total?: number }) {
   return (
     <Card className="min-w-0 gap-[15px] p-[22px]">
       <div className="flex items-start justify-between">
-        <h2 className={cardTitle}>My cases in review ({cases.length})</h2>
+        <h2 className={cardTitle}>My cases in review ({total})</h2>
         <Link to="/reports?status=in_review&mine=1" className="text-sm text-link hover:underline">
           View my cases →
         </Link>
       </div>
 
+      {cases.length === 0 && (
+        <p className="text-sm text-muted-foreground">You have no cases in review. Take one from the queue.</p>
+      )}
       <ul className="flex flex-col gap-[15px]">
         {cases.map((reviewCase) => (
           <li key={reviewCase.id}>

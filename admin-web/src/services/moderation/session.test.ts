@@ -61,6 +61,7 @@ describe("sesión del panel", () => {
     const { service } = setup({ me: async () => moderator });
     await expect(service.getCurrentUser()).resolves.toEqual({
       handle: "@mod_ana",
+      name: "Ana María López",
       initials: "AM",
       role: "moderator",
       avatarUrl: null,

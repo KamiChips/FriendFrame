@@ -30,7 +30,6 @@ export const keys = {
   all: ["moderation"] as const,
   session: () => [...keys.all, "session"] as const,
   sectionCounts: () => [...keys.all, "section-counts"] as const,
-  dashboard: () => [...keys.all, "dashboard"] as const,
   reports: (query: ReportQuery) => [...keys.all, "reports", query] as const,
   report: (id: string) => [...keys.all, "report", id] as const,
   users: (query: UserQuery) => [...keys.all, "users", query] as const,
@@ -49,8 +48,11 @@ export const sectionCountsQuery = () =>
     refetchInterval: QUEUE_POLL_MS,
   });
 
-export const dashboardQuery = () =>
-  queryOptions({ queryKey: keys.dashboard(), queryFn: () => moderation.getDashboard() });
+export const myCasesQuery = () =>
+  queryOptions({
+    queryKey: [...keys.all, "my-cases"] as const,
+    queryFn: () => moderation.getReports({ status: "in_review", assignedToMe: true }),
+  });
 
 export const reportsQuery = (query: ReportQuery) =>
   infiniteQueryOptions({

@@ -4,15 +4,11 @@ import type {
   AccountStatus,
   AuditAction,
   AuditEntry,
-  ChartBar,
   ContentType,
-  Metric,
-  ReasonShare,
   Report,
   ReportDetail,
   ReportStatus,
   Resolution,
-  ReviewCase,
   TeamMember,
   TeamRole,
   UserAccount,
@@ -46,16 +42,6 @@ export class CaseTakenError extends Error {
 export interface ResolutionOutcome {
   // reportes cerrados en total, contando este y los pendientes del mismo contenido
   closedCount: number;
-}
-
-export interface DashboardData {
-  adminName: string;
-  // fecha de hoy ya formateada para el saludo
-  dateLabel: string;
-  metrics: Metric[];
-  weeklyReports: ChartBar[];
-  reasons: ReasonShare[];
-  reviewCases: ReviewCase[];
 }
 
 // filtros de la cola; un campo ausente significa "todos"
@@ -110,8 +96,6 @@ export interface ModerationService {
   signOut(): Promise<void>;
   getCurrentUser(): Promise<CurrentUser>;
   getSectionCounts(): Promise<Partial<Record<SectionKey, number>>>;
-
-  getDashboard(): Promise<DashboardData>;
 
   getReports(query: ReportQuery, cursor?: string | null): Promise<ReportPage>;
   getNewReports(query: ReportQuery, since: string | null): Promise<string[]>;

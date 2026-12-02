@@ -30,6 +30,7 @@ export function initialsOf(name: string) {
 export function toCurrentUser(me: AdminMe): CurrentUser {
   return {
     handle: `@${me.username}`,
+    name: me.full_name || undefined,
     initials: initialsOf(me.full_name || me.username),
     role: me.role,
     avatarUrl: me.avatar_url,

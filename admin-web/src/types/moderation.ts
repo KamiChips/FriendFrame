@@ -228,6 +228,7 @@ export interface TeamMember extends UserRef {
 // miembro del equipo con la sesion abierta
 export interface CurrentUser {
   handle: string;
+  name?: string;
   initials: string;
   role: TeamRole;
   avatarUrl?: string | null;
