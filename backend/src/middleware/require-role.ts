@@ -3,8 +3,6 @@ import type { GetStaffRole, StaffRole } from '../db/staff-roles.js';
 
 const RANK: Record<StaffRole, number> = { moderator: 1, admin: 2 };
 
-// requireRole('moderator') deja pasar a moderadores y admins; requireRole('admin') solo a admins.
-// El rol se lee una vez por petición y se reutiliza en los siguientes chequeos.
 export function createRequireRole(getStaffRole: GetStaffRole) {
     return (minimum: StaffRole): RequestHandler =>
         async (req, res, next) => {

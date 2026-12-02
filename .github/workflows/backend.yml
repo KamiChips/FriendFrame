@@ -61,7 +61,6 @@ jobs:
           npm run migrate:down -- "$total"
           npm run migrate:up
 
-      # Los tests de integración usan la base que dejaron las migraciones
       - run: npm test
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/friendframe
@@ -95,7 +94,6 @@ jobs:
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
 
-  # Solo main: la base es compartida y una rama no debe cambiar su schema
   migrate:
     needs: image
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

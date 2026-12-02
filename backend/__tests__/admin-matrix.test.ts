@@ -6,8 +6,6 @@ import type { AccountStatus } from '../src/db/account-status.js';
 import type { StaffRole } from '../src/db/staff-roles.js';
 import { adminRouter } from '../src/routes/admin/index.js';
 
-// Toda ruta bajo /admin debe estar aquí con el rol mínimo que exige.
-// Si se agrega una ruta y no se registra, el primer test falla.
 const MATRIX: Record<string, StaffRole> = {
     'GET /metrics': 'moderator',
 };

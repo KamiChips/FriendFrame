@@ -3,7 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase, type Queryable } from '../src/db/with-user.js';
 import { Report } from '../src/schemas/report-schema.js';
 
-// Corre contra una base con las migraciones aplicadas (en CI, el Postgres del job check).
 const url = process.env.TEST_DATABASE_URL;
 
 const A = 'a1a1a1a1-0000-4000-8000-000000000001';
@@ -11,7 +10,6 @@ const B = 'b2b2b2b2-0000-4000-8000-000000000002';
 const POST = 'c3c3c3c3-0000-4000-8000-000000000003';
 
 describe.skipIf(!url)('withUser y withSystem (Postgres)', () => {
-    // Una sola conexión: así se comprueba qué queda en ella al volver al pool
     const pool = new pg.Pool({ connectionString: url, max: 1 });
     const db = createDatabase(pool);
 

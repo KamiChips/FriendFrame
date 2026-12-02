@@ -1,88 +1,143 @@
-import express, { type Request, type Response, type NextFunction } from "express";
-import { Report } from "../schemas/report-schema.js";
-import { withUser } from "../db/with-user.js";
-import { resolveTarget, HttpError, type REPORT_TARGETS } from "../helpers/resolve-target.js";
-import { saveEvidence } from "../services/evidence.js";
+import { Router, type RequestHandler } from 'express';
+import type { Database } from '../db/with-user.js';
+import {
+    HttpError,
+    resolveTarget,
+    type REPORT_TARGETS,
+} from '../helpers/resolve-target.js';
+import { Report } from '../schemas/report-schema.js';
+import type { EvidenceTarget } from '../services/evidence.js';
 
-const app = express();
-app.use(express.json());
-
-interface ReportResponse {
-    report_id: string;
-    status: string;
+export interface ReportsRouterDeps {
+    authenticate: RequestHandler;
+    checkAccountStatus: RequestHandler;
+    db: Database;
+    saveEvidence: (
+        reporterId: string,
+        reportId: string,
+        target: EvidenceTarget
+    ) => Promise<string>;
 }
 
-const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "23505";
+const isUniqueViolation = (e: unknown) =>
+    (e as { code?: string })?.code === '23505';
 
-// POST reports
-app.post(
-    "/reports",
-    async (
-        req: Request<Record<string, never>, ReportResponse | { error: unknown }, unknown>, 
-        res: Response
-    ) => {
-        // Validate report 
-        const parsed = Report.safeParse(req.body);
-        if (!parsed.success) {
-            return res.status(400).json({ error: "VALIDATION_ERROR", issues: parsed.error.issues });
-        }
-        const { target_id, target_type, reason, details } = parsed.data;
-        const reporterId = req.user?.id;
-        if (!reporterId) return res.status(401).json({ error: "UNAUTHORIZED" });
+export function reportsRouter({
+    authenticate,
+    checkAccountStatus,
+    db,
+    saveEvidence,
+}: ReportsRouterDeps): Router {
+    const router = Router();
 
-        // Resolve target
-        const { reportId, status } = await withUser(reporterId, async (tx) => {
-            await resolveTarget({
-                tx, 
-                userId: reporterId,
-                targetId: target_id,
-                contentType: target_type as REPORT_TARGETS,
-            });
+    router.post(
+        '/reports',
+        authenticate,
+        checkAccountStatus,
+        async (req, res, next) => {
+            const parsed = Report.safeParse(req.body);
+            if (!parsed.success) {
+                res.status(400).json({
+                    error: 'VALIDATION_ERROR',
+                    issues: parsed.error.issues,
+                });
+                return;
+            }
+
+            const reporterId = req.user!.id;
+            const { target_id, target_type, reason, details } = parsed.data;
+            const contentType = target_type as REPORT_TARGETS;
+
+            let created: { report_id: string; status: string };
+            try {
+                created = await db.withUser(reporterId, async (tx) => {
+                    await resolveTarget({
+                        tx,
+                        userId: reporterId,
+                        targetId: target_id,
+                        contentType,
+                    });
+                    try {
+                        const { rows } = await tx.query<{
+                            report_id: string;
+                            status: string;
+                        }>(
+                            `INSERT INTO public.reports (reporter_id, target_id, target_type, reason, details)
+                         VALUES ($1, $2, $3, $4, $5)
+                         RETURNING report_id, status`,
+                            [
+                                reporterId,
+                                target_id,
+                                target_type,
+                                reason,
+                                details ?? null,
+                            ]
+                        );
+                        const row = rows[0];
+                        if (!row) throw new Error('REPORT_INSERT_FAILED');
+                        return row;
+                    } catch (error) {
+                        if (isUniqueViolation(error))
+                            throw new HttpError(409, 'ALREADY_REPORTED');
+                        throw error;
+                    }
+                });
+            } catch (error) {
+                if (error instanceof HttpError) {
+                    res.status(error.status).json({ error: error.code });
+                    return;
+                }
+                next(error);
+                return;
+            }
+
+            let evidencePath: string;
+            try {
+                evidencePath = await saveEvidence(
+                    reporterId,
+                    created.report_id,
+                    { contentType, targetId: target_id }
+                );
+            } catch (error) {
+                req.log.error(
+                    { err: error, reportId: created.report_id },
+                    'evidence upload failed'
+                );
+                await db
+                    .withSystem((tx) =>
+                        tx.query(
+                            'DELETE FROM public.reports WHERE report_id = $1',
+                            [created.report_id]
+                        )
+                    )
+                    .catch((cleanupError: unknown) =>
+                        req.log.error(
+                            { err: cleanupError, reportId: created.report_id },
+                            'report cleanup failed'
+                        )
+                    );
+                res.status(503).json({ error: 'EVIDENCE_STORAGE_UNAVAILABLE' });
+                return;
+            }
 
             try {
-                const { rows } = await tx.query<{ report_id: string; status: string }>(
-                    `INSERT INTO reports (reporter_id, target_id, target_type, reason, details)
-                        VALUES ($1, $2, $3, $4, $5)
-                        RETURNING report_id, status`,
-                    [reporterId, target_id, target_type, reason, details ?? null]
+                await db.withSystem((tx) =>
+                    tx.query(
+                        'UPDATE public.reports SET evidence_path = $1 WHERE report_id = $2',
+                        [evidencePath, created.report_id]
+                    )
                 );
-                const row = rows[0];
-                if (!row) throw new Error("REPORT_INSERT_FAILED")
-                return { reportId: row.report_id, status: row.status };
-            } catch (e) {
-                if (isUniqueViolation(e)) throw new HttpError(409, "ALREADY_REPORTED");
-                throw (e);
+            } catch (error) {
+                next(error);
+                return;
             }
-        })
 
-        // Save evidence in blob
-        let evidencePath: string;
-        try {
-            evidencePath = await saveEvidence(reporterId, reportId, {
-                contentType: target_type as REPORT_TARGETS,
-                targetId: target_id,
+            res.status(201).json({
+                report_id: created.report_id,
+                status: created.status,
             });
-        } catch (err) { // Catch Blob failute & return 503.
-            console.error("Blob upload failed", err);
-            await withUser(reporterId, (tx) => 
-                tx.query("DELETE FROM reports WHERE report_id = $1 AND reporter_id = $2", [reportId, reporterId])
-            ).catch((e) => console.error("Cleanup failed, report left without evidence", reportId, e));
-            return res.status(503).json({ error: "EVIDENCE_STORAGE_UNAVAILABLE" });
         }
+    );
 
-        // Update evidence_path
-        await withUser(reporterId, (tx) => 
-            tx.query("UPDATE reports SET evidence_path = $1 WHERE report_id = $2", [evidencePath, reportId])
-        );
-
-        // Return 201 { report_id, status }
-        return res.status(201).json({ report_id: reportId, status });
-    }
-);
-
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-    if (err instanceof HttpError) return res.status(err.status).json({ error: err.code });
-
-    console.error(err);
-    res.status(500).json({ error: "Internal Sever Error" });
-});
+    return router;
+}

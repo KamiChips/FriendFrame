@@ -15,7 +15,6 @@ export type ModerationAction =
     | 'revoke_role';
 
 export interface ModerationLogEntry {
-    // Siempre req.user.id: nunca del body ni de la query
     moderatorId: string;
     action: ModerationAction;
     targetType: REPORT_TARGETS;
@@ -26,8 +25,6 @@ export interface ModerationLogEntry {
     role?: StaffRole;
 }
 
-// Se llama con la misma transacción (tx) que aplica la acción: si el registro falla,
-// la acción se revierte con él.
 export async function logModerationAction(
     tx: Queryable,
     entry: ModerationLogEntry

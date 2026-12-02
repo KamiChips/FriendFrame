@@ -8,8 +8,6 @@ export interface AdminRouterDeps {
     requireRole: RequireRole;
 }
 
-// Denegar por defecto: todo lo que se monte aquí exige sesión y al menos rol de moderador.
-// Las rutas solo para admins agregan requireRole('admin').
 export function adminRouter({
     authenticate,
     checkAccountStatus,

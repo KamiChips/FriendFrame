@@ -1,8 +1,6 @@
 import type { RequestHandler } from 'express';
 import type { GetAccountStatus } from '../db/account-status.js';
 
-// Va después de authenticate. El estado se consulta en cada petición, así que una sanción
-// aplica desde la siguiente llamada del usuario.
 export function checkAccountStatus(
     getAccountStatus: GetAccountStatus | undefined
 ): RequestHandler {

@@ -13,6 +13,8 @@ const { createSupabaseVerifier } = await import('./middleware/authenticate.js');
 const { createStaffRoleLookup } = await import('./db/staff-roles.js');
 const { createAccountStatusLookup } = await import('./db/account-status.js');
 const { setDatabase } = await import('./db/with-user.js');
+const { reportsRouter } = await import('./routes/reports.js');
+const { saveEvidence } = await import('./services/evidence.js');
 
 const pool = createPool(env.DATABASE_URL);
 const db = setDatabase(pool);
@@ -23,23 +25,28 @@ if (!env.SUPABASE_URL) {
     console.warn('Falta SUPABASE_URL: las rutas protegidas responderán 503');
 }
 
-const app = createApp({
-    nodeEnv: env.NODE_ENV,
-    corsOrigins: env.CORS_ORIGINS,
-    health: {
-        db: () => pool.query('SELECT 1'),
-        blob: () =>
-            blob.getContainerClient(CONTAINERS.evidence).getProperties(),
+const app = createApp(
+    {
+        nodeEnv: env.NODE_ENV,
+        corsOrigins: env.CORS_ORIGINS,
+        health: {
+            db: () => pool.query('SELECT 1'),
+            blob: () =>
+                blob.getContainerClient(CONTAINERS.evidence).getProperties(),
+        },
+        verifyToken: env.SUPABASE_URL
+            ? createSupabaseVerifier({
+                  supabaseUrl: env.SUPABASE_URL,
+                  jwtSecret: env.SUPABASE_JWT_SECRET,
+              })
+            : undefined,
+        getStaffRole: createStaffRoleLookup(db),
+        getAccountStatus: createAccountStatusLookup(db),
     },
-    verifyToken: env.SUPABASE_URL
-        ? createSupabaseVerifier({
-              supabaseUrl: env.SUPABASE_URL,
-              jwtSecret: env.SUPABASE_JWT_SECRET,
-          })
-        : undefined,
-    getStaffRole: createStaffRoleLookup(db),
-    getAccountStatus: createAccountStatusLookup(db),
-});
+    (app, deps) => {
+        app.use(reportsRouter({ ...deps, db, saveEvidence }));
+    }
+);
 
 const server = app.listen(env.PORT, () => {
     // eslint-disable-next-line no-console

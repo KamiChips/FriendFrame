@@ -21,15 +21,12 @@ export interface AppConfig {
     corsOrigins?: string[];
     health?: HealthChecks;
     verifyToken?: VerifyToken;
-    // Sin esta consulta nadie tiene rol: /admin responde 403
     getStaffRole?: GetStaffRole;
-    // Sin esta consulta las rutas con sesión responden 503
     getAccountStatus?: GetAccountStatus;
 }
 
 export interface RouteDeps {
     authenticate: RequestHandler;
-    // Después de authenticate en toda ruta con sesión, salvo la que consulta el propio estado
     checkAccountStatus: RequestHandler;
     requireRole: RequireRole;
 }

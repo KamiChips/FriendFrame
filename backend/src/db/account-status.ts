@@ -9,7 +9,6 @@ export type GetAccountStatus = (
     userId: string
 ) => Promise<AccountStatus | null>;
 
-// Una suspensión vencida se levanta aquí mismo, en la misma transacción que la consulta.
 export function createAccountStatusLookup(
     db: Pick<Database, 'withSystem'>
 ): GetAccountStatus {

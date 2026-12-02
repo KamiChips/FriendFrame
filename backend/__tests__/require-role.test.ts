@@ -7,7 +7,6 @@ import { createRequireRole } from '../src/middleware/require-role.js';
 const roles = new Map<string, StaffRole>();
 const getStaffRole = vi.fn(async (userId: string) => roles.get(userId) ?? null);
 
-// Sustituye a authenticate: el header indica qué usuario hace la petición
 const fakeAuth: RequestHandler = (req, _res, next) => {
     const userId = req.header('x-user');
     if (userId) req.user = { id: userId };

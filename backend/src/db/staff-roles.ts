@@ -4,8 +4,6 @@ export type StaffRole = 'moderator' | 'admin';
 
 export type GetStaffRole = (userId: string) => Promise<StaffRole | null>;
 
-// user_roles solo la puede leer app_system; se consulta en cada petición para que
-// quitar un rol tenga efecto inmediato.
 export function createStaffRoleLookup(
     db: Pick<Database, 'withSystem'>
 ): GetStaffRole {

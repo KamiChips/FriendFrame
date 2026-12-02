@@ -40,7 +40,7 @@ export async function saveEvidence(
   const src = SOURCES[target.contentType];
   const row = await withUser(reporterId, async (tx) => {
     const { rows } = await tx.query<Record<string, unknown>>(
-      // eslint-disable-next-line no-restricted-syntax -- tabla y columna salen de SOURCES (fijo), el valor va como $1
+      // eslint-disable-next-line no-restricted-syntax
       `SELECT * FROM ${src.table} WHERE ${src.idColumn} = $1`,
       [target.targetId],
     );

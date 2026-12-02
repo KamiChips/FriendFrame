@@ -9,18 +9,13 @@ export interface Queryable {
 }
 
 export interface Database {
-    // Consultas como el usuario: aplican las policies de RLS de authenticated
     withUser<T>(userId: string, fn: (tx: Queryable) => Promise<T>): Promise<T>;
-    // Operaciones del backend (moderación, roles, estado de cuenta). Solo desde rutas
-    // que ya verificaron sesión y rol.
     withSystem<T>(fn: (tx: Queryable) => Promise<T>): Promise<T>;
 }
 
 const userIdSchema = z.uuid();
 
 export function createDatabase(pool: pg.Pool): Database {
-    // SET LOCAL y set_config(..., true) solo duran la transacción: al volver al pool
-    // la conexión no conserva el rol ni los claims.
     async function transaction<T>(
         setup: (client: pg.PoolClient) => Promise<unknown>,
         fn: (tx: Queryable) => Promise<T>
@@ -38,7 +33,6 @@ export function createDatabase(pool: pg.Pool): Database {
                 .query('ROLLBACK')
                 .then(() => true)
                 .catch(() => false);
-            // Si ni el ROLLBACK funcionó, la conexión se descarta en vez de reutilizarse
             client.release(!rolledBack);
             throw error;
         }
@@ -66,7 +60,6 @@ export function createDatabase(pool: pg.Pool): Database {
 
 let database: Database | undefined;
 
-// index.ts la llama una vez al arrancar con el pool de la API
 export function setDatabase(pool: pg.Pool): Database {
     database = createDatabase(pool);
     return database;

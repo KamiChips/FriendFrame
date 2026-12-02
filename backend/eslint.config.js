@@ -25,7 +25,6 @@ export default tseslint.config(
                     ignoreRestSiblings: true,
                 },
             ],
-            // SQL siempre parametrizado ($1, $2...): nada de interpolar ni concatenar
             'no-restricted-syntax': [
                 'error',
                 {

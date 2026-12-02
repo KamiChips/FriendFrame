@@ -40,7 +40,7 @@ describe("resolveTarget", () => {
     it("verify only reported message is sent", async () => {
         const tx = fakeTx([{ id: "m1", chat_id: "c1", sender_id: "otro", content: "x", created_at: "" }]);
         await resolveTarget({ ...base, tx, contentType: REPORT_TARGETS.message });
-        expect(tx.query.mock.calls[0][1]).toEqual([base.targetId, "yo"]);
+        expect(tx.query.mock.calls[0][1]).toEqual([base.targetId]);
     });
 
     it("fails with 400 when trying to report self (post)", async () => {
@@ -56,6 +56,16 @@ describe("resolveTarget", () => {
         await expect(
             resolveTarget({ ...base, tx, contentType: REPORT_TARGETS.profile })
         ).rejects.toMatchObject({ status: 400, code: "CANNOT_REPORT_SELF" });
+    });
+
+    it("fails with 404 when the owner and the user have a block", async () => {
+        const tx = { query: vi.fn()
+            .mockResolvedValueOnce({ rows: [{ post_id: "p1", author_id: "otro" }] })
+            .mockResolvedValueOnce({ rows: [{ blocked: true }] }) };
+        await expect(
+            resolveTarget({ ...base, tx, contentType: REPORT_TARGETS.post })
+        ).rejects.toMatchObject({ status: 404, code: "NOT_FOUND" });
+        expect(tx.query.mock.calls[1][1]).toEqual(["yo", "otro"]);
     });
 
     it("fails when id does not exist", async () => {
@@ -83,6 +93,5 @@ describe("Report schema", () => {
 });
 
 describe.skip("RLS integration is pending...", () => {
-    it.todo("fails with 404 when triying to report a blocked user post");
     it.todo("fails with 404 if the user is not chat memeber");
 });
