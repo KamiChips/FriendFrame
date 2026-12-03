@@ -10,6 +10,19 @@ import { adminRouter } from '../src/routes/admin/index.js';
 const MATRIX: Record<string, StaffRole> = {
     'GET /me': 'moderator',
     'GET /metrics': 'moderator',
+    'GET /audit': 'admin',
+    'GET /roles': 'admin',
+    'POST /roles': 'admin',
+    'DELETE /roles/:userId': 'admin',
+    'GET /reports': 'moderator',
+    'GET /reports/:id': 'moderator',
+    'POST /reports/:id/claim': 'moderator',
+    'POST /reports/:id/actions': 'moderator',
+    'GET /users': 'moderator',
+    'GET /users/:id': 'moderator',
+    'GET /users/:id/hidden-content': 'moderator',
+    'POST /users/:id/restore': 'moderator',
+    'POST /content/:type/:id/restore': 'moderator',
 };
 
 type Persona =

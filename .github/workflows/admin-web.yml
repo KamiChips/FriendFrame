@@ -40,6 +40,16 @@ jobs:
       - run: npm run format:check
       - run: npm run test:ci
       - run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_BLOB_URL: ${{ vars.BLOB_URL }}
+      - name: Verificar headers de seguridad
+        run: npm run check:headers
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       - uses: actions/upload-artifact@v4
         with:
           name: admin-web-dist

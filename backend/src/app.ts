@@ -7,6 +7,7 @@ import { pinoHttp } from 'pino-http';
 import type { GetAccountStatus } from './db/account-status.js';
 import type { GetStaffRole } from './db/staff-roles.js';
 import type { Database } from './db/with-user.js';
+import type { EvidenceReader } from './services/evidence-reader.js';
 import { checkAccountStatus } from './middleware/account-status.js';
 import { authenticate, type VerifyToken } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -16,15 +17,18 @@ import {
 } from './middleware/require-role.js';
 import { adminRouter } from './routes/admin/index.js';
 import { healthRouter, type HealthChecks } from './routes/health.js';
+import { meRouter } from './routes/me.js';
 
 export interface AppConfig {
     nodeEnv?: 'development' | 'test' | 'production';
     corsOrigins?: string[];
+    trustProxyHops?: number;
     health?: HealthChecks;
     verifyToken?: VerifyToken;
     getStaffRole?: GetStaffRole;
     getAccountStatus?: GetAccountStatus;
     db?: Database;
+    evidence?: EvidenceReader;
 }
 
 export interface RouteDeps {
@@ -62,6 +66,10 @@ export function createApp(
 
     // No anunciar "X-Powered-By: Express": le da pistas a un atacante.
     app.disable('x-powered-by');
+    app.set(
+        'trust proxy',
+        config.trustProxyHops ?? (nodeEnv === 'production' ? 1 : 0)
+    );
 
     // Logs: solo id, método, ruta (sin query) y status. Nunca headers ni body.
     app.use(
@@ -122,7 +130,16 @@ export function createApp(
         requireRole: createRequireRole(config.getStaffRole ?? noStaffRole),
     };
 
-    app.use('/admin', adminRouter({ ...deps, db: config.db ?? noDatabase }));
+    app.use(
+        '/admin',
+        adminRouter({
+            ...deps,
+            db: config.db ?? noDatabase,
+            evidence: config.evidence,
+        })
+    );
+
+    app.use(meRouter(deps));
 
     // Aquí se agregarán las demás rutas: /reports, ...
     registerRoutes?.(app, deps);

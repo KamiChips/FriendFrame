@@ -6,6 +6,35 @@ export const authErrorMessages: Record<AuthErrorReason, string> = {
   not_authorized: "You don't have access to the panel",
 };
 
+export const sessionNotices = {
+  expired: "Your session expired. Please sign in again.",
+  idle: "You were signed out after 30 minutes of inactivity.",
+  suspended: "Your account is suspended, so you were signed out.",
+  banned: "Your account was banned, so you were signed out.",
+} as const;
+
+export type SessionNotice = keyof typeof sessionNotices;
+
+export const apiErrorMessages: Record<string, string> = {
+  NOT_ASSIGNED: "This case is assigned to someone else",
+  ALREADY_RESOLVED: "This report was already resolved",
+  CANNOT_SANCTION_SELF: "You can't sanction yourself",
+  CANNOT_SANCTION_MODERATOR: "Only an admin can sanction a moderator",
+  CANNOT_SANCTION_ADMIN: "Admins can't be sanctioned from the panel",
+  ALREADY_BANNED: "This account is already banned",
+  INVALID_ACTION_FOR_TARGET: "That action doesn't apply to this content",
+  AUTHOR_NOT_FOUND: "The author's account no longer exists",
+  ALREADY_HAS_ROLE: "This person already has that role",
+  ACCOUNT_SANCTIONED: "Suspended or banned accounts can't join the team",
+  CANNOT_CHANGE_OWN_ROLE: "You can't change your own role",
+  CANNOT_REMOVE_OWN_ROLE: "You can't remove your own role",
+  LAST_ADMIN: "The team needs at least one admin",
+  NOT_A_MEMBER: "This person is no longer on the team",
+  ONLY_ADMIN_CAN_RESTORE: "Only an admin can undo another moderator's sanction",
+  NOT_SANCTIONED: "This account isn't sanctioned",
+  NOT_HIDDEN: "This content isn't hidden anymore",
+};
+
 export type ErrorKind = "forbidden" | "not-found" | "unexpected";
 
 // textos de las paginas de error

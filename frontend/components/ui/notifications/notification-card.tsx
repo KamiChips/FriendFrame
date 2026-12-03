@@ -11,7 +11,14 @@ export enum NotificationType {
     POST,
     FOLLOW,
     MENTION,
+    MODERATION,
+    REPORT_REVIEWED,
 }
+
+const SYSTEM_NOTIFICATIONS = new Set([
+    NotificationType.MODERATION,
+    NotificationType.REPORT_REVIEWED,
+]);
 
 export interface NotificationCardProps {
     id: string;
@@ -116,7 +123,29 @@ const NotificationCard = ({
                 />
             );
             break;
+        case NotificationType.MODERATION:
+            message = <>{comment}</>;
+            icon = (
+                <Ionicons
+                    name="shield-checkmark"
+                    size={18}
+                    color={isDark ? '#AA3E14' : '#FF9B42'}
+                />
+            );
+            break;
+        case NotificationType.REPORT_REVIEWED:
+            message = <>{comment}</>;
+            icon = (
+                <Ionicons
+                    name="flag"
+                    size={18}
+                    color={isDark ? '#115A67' : '#30C2D9'}
+                />
+            );
+            break;
     }
+
+    const isSystem = SYSTEM_NOTIFICATIONS.has(notificationType);
 
     return (
         <TouchableOpacity
@@ -136,11 +165,24 @@ const NotificationCard = ({
             }}
         >
             <View className="mr-3 relative">
-                <ProfileIcon
-                    initials={initials}
-                    isDark={isDark}
-                    profilePic={profilePic}
-                />
+                {isSystem ? (
+                    <View
+                        testID="moderation-avatar"
+                        className="w-12 h-12 rounded-full bg-background-dark items-center justify-center"
+                    >
+                        <Ionicons
+                            name="shield-checkmark"
+                            size={24}
+                            color="#FAFAFA"
+                        />
+                    </View>
+                ) : (
+                    <ProfileIcon
+                        initials={initials}
+                        isDark={isDark}
+                        profilePic={profilePic}
+                    />
+                )}
 
                 {/* Icono */}
                 <View className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full border-2 border-background-light dark:border-background-semidark bg-background-light dark:bg-background-dark items-center justify-center">

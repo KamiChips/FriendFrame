@@ -95,8 +95,9 @@ describe("esquemas", () => {
 
   test("el baneo solo se confirma con el handle exacto", () => {
     const schema = banConfirmSchema("@carlos_dev");
-    expect(schema.safeParse({ typedHandle: "@carlos", notes: "x" }).success).toBe(false);
-    expect(schema.safeParse({ typedHandle: "@carlos_dev", notes: "x" }).success).toBe(true);
+    expect(schema.safeParse({ typedHandle: "@carlos", notes: "Acoso repetido" }).success).toBe(false);
+    expect(schema.safeParse({ typedHandle: "@carlos_dev", notes: "x" }).success).toBe(false);
+    expect(schema.safeParse({ typedHandle: "@carlos_dev", notes: "Acoso repetido" }).success).toBe(true);
   });
 
   test("los filtros de la URL ignoran valores invalidos", () => {

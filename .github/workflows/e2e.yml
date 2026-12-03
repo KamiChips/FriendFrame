@@ -1,0 +1,77 @@
+name: E2E flujo completo
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["backend/**", "admin-web/**", ".github/workflows/e2e.yml"]
+  push:
+    branches: [main]
+    paths: ["backend/**", "admin-web/**", ".github/workflows/e2e.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demo-flow:
+    name: Reporte → evidencia → suspensión → bitácora
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: friendframe
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      azurite:
+        image: mcr.microsoft.com/azure-storage/azurite
+        ports: ["10000:10000"]
+    env:
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/friendframe
+      E2E_BLOB_CONNECTION_STRING: UseDevelopmentStorage=true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            admin-web/package-lock.json
+
+      - name: Backend
+        working-directory: backend
+        env:
+          MIGRATION_DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
+          BLOB_CONNECTION_STRING: ${{ env.E2E_BLOB_CONNECTION_STRING }}
+        run: |
+          npm ci
+          npm run migrate:up
+          npm run blob:init
+
+      - name: Panel
+        working-directory: admin-web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Flujo completo (3 corridas seguidas)
+        working-directory: admin-web
+        run: npm run test:e2e:full -- --repeat-each 3
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-full-report
+          path: admin-web/playwright-report
+          retention-days: 7

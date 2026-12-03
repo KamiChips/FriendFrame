@@ -39,6 +39,8 @@ export const auditSearchSchema = z.object({
       "revoked_role",
     ]),
   ),
+  from: optional(z.iso.date()),
+  to: optional(z.iso.date()),
 });
 export type AuditSearch = z.infer<typeof auditSearchSchema>;
 

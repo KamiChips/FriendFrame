@@ -15,6 +15,7 @@ const { createAccountStatusLookup } = await import('./db/account-status.js');
 const { setDatabase } = await import('./db/with-user.js');
 const { reportsRouter } = await import('./routes/reports.js');
 const { saveEvidence } = await import('./services/evidence.js');
+const { createEvidenceReader } = await import('./services/evidence-reader.js');
 
 const pool = createPool(env.DATABASE_URL);
 const db = setDatabase(pool);
@@ -29,6 +30,7 @@ const app = createApp(
     {
         nodeEnv: env.NODE_ENV,
         corsOrigins: env.CORS_ORIGINS,
+        trustProxyHops: env.TRUST_PROXY_HOPS,
         health: {
             db: () => pool.query('SELECT 1'),
             blob: () =>
@@ -43,6 +45,7 @@ const app = createApp(
         getStaffRole: createStaffRoleLookup(db),
         getAccountStatus: createAccountStatusLookup(db),
         db,
+        evidence: createEvidenceReader(blob),
     },
     (app, deps) => {
         app.use(reportsRouter({ ...deps, db, saveEvidence }));

@@ -13,11 +13,12 @@ import {
   ProfileIdentityCard,
   type ProfileTab,
   RestoreAccountDialog,
+  RestoreContentDialog,
   RestoreGuidanceCard,
 } from "@/components/users/UserCards";
 import { Button } from "@/components/ui/button";
 import { parseSearch, profileSearchSchema } from "@/schemas/search";
-import type { UserProfile } from "@/types/moderation";
+import type { HiddenContent, UserProfile } from "@/types/moderation";
 
 export default function UserProfilePage() {
   const { userId = "" } = useParams();
@@ -28,6 +29,7 @@ export default function UserProfilePage() {
   const setTab = (tab: ProfileTab) => setParams(tab === "timeline" ? "" : `?tab=${tab}`, { replace: true });
 
   const [isRestoring, setIsRestoring] = useState(false);
+  const [contentToRestore, setContentToRestore] = useState<HiddenContent | null>(null);
   const restoreAccount = useRestoreAccount();
   const restoreContent = useRestoreContent();
   // solo las cuentas suspendidas o baneadas se pueden restaurar
@@ -63,14 +65,25 @@ export default function UserProfilePage() {
           profile={profile}
           onChangeTab={setTab}
           onRestoreContent={(contentId) =>
-            restoreContent.mutate(
-              { userId: profile.id, contentId },
-              { onSuccess: () => toast.success("Content restored") },
-            )
+            setContentToRestore(profile.hiddenContent.find((item) => item.id === contentId) ?? null)
           }
         />
         {isSanctioned && <RestoreGuidanceCard handle={profile.handle} />}
       </div>
+
+      {contentToRestore && (
+        <RestoreContentDialog
+          item={contentToRestore}
+          onCancel={() => setContentToRestore(null)}
+          onConfirm={(notes) => {
+            setContentToRestore(null);
+            restoreContent.mutate(
+              { userId: profile.id, contentId: contentToRestore.id, notes },
+              { onSuccess: () => toast.success("Content restored") },
+            );
+          }}
+        />
+      )}
 
       {isRestoring && (
         <RestoreAccountDialog

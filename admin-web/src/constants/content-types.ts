@@ -20,14 +20,16 @@ export const reportStatuses: Record<ReportStatus, { label: string; variant: Chip
 
 export type Severity = "high" | "medium" | "low" | "unknown";
 
+export const reportReasons = ["Spam", "Scam", "False account", "Bullying", "Hate speech", "Explicit content"];
+
 // gravedad de cada motivo de reporte; un motivo nuevo sin clasificar se muestra neutro
 export const reasonSeverity: Record<string, Severity> = {
-  Violence: "high",
-  Nudity: "high",
-  Harassment: "medium",
-  Impersonation: "medium",
+  "Explicit content": "high",
+  "Hate speech": "high",
+  Bullying: "medium",
+  "False account": "medium",
+  Scam: "medium",
   Spam: "low",
-  Other: "unknown",
 };
 
 export const severityStyles: Record<Severity, { label: string; variant: ChipVariant }> = {

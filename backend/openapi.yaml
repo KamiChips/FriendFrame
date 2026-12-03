@@ -1,0 +1,1335 @@
+openapi: 3.1.0
+info:
+    title: FriendFrame API
+    version: 1.0.0
+    description: |
+        API de reportes de la app y del panel de moderación de FriendFrame.
+
+        **Autenticación.** Todas las rutas, salvo `/health`, piden el access token de Supabase Auth
+        en `Authorization: Bearer <token>`. La API lo verifica con las llaves públicas del proyecto
+        (JWKS); el `sub` del token es el id del usuario.
+
+        **Cuentas sancionadas.** Una cuenta suspendida o baneada recibe `403` con
+        `ACCOUNT_SUSPENDED` (y `until`) o `ACCOUNT_BANNED` en cualquier ruta protegida.
+
+        **Roles.** Las rutas `/admin` piden rol `moderator` o `admin` en `user_roles`.
+        `/admin/audit` y `/admin/roles` solo aceptan `admin`.
+
+        **Límites.** 300 peticiones por IP cada 15 minutos (`429 TOO_MANY_REQUESTS`),
+        10 reportes por usuario por hora (`429 TOO_MANY_REPORTS`) y 100 KB por body
+        (`413 PAYLOAD_TOO_LARGE`).
+
+        **Errores.** Siempre `{"error": "<CODIGO>"}`. Los errores de validación agregan `issues`
+        con el detalle de zod. Un `500` nunca incluye detalles: el stack solo va al log.
+servers:
+    - url: http://localhost:3000
+      description: Local
+    - url: https://ca-friendframe-dev-api.wonderfulcoast-7f9f6046.centralus.azurecontainerapps.io
+      description: Azure (dev)
+security:
+    - supabaseJwt: []
+tags:
+    - name: Sistema
+    - name: App
+      description: Rutas que usa la app móvil.
+    - name: Cola
+      description: Cola de reportes, detalle y resolución.
+    - name: Usuarios
+    - name: Administración
+      description: Solo rol admin.
+
+paths:
+    /health:
+        get:
+            tags: [Sistema]
+            summary: Estado de la API, Postgres y Blob
+            security: []
+            responses:
+                '200':
+                    description: Todo responde.
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Health' }
+                '503':
+                    description: Postgres o Blob no responden en 3 segundos.
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Health' }
+
+    /me/status:
+        get:
+            tags: [App]
+            summary: Estado de la cuenta de quien llama
+            description: La app la consulta al iniciar sesión y al volver a primer plano para mostrar la pantalla de sanción.
+            responses:
+                '200':
+                    description: La cuenta está activa.
+                    headers:
+                        Cache-Control: { $ref: '#/components/headers/NoStore' }
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [status]
+                                properties:
+                                    status: { const: active }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/AccountSanctioned' }
+                '503': { $ref: '#/components/responses/NotConfigured' }
+
+    /reports:
+        post:
+            tags: [App]
+            summary: Reportar contenido o un perfil
+            description: |
+                Valida que el contenido exista y sea visible para quien reporta, crea el reporte y guarda
+                una copia de la evidencia en el contenedor privado `moderation-evidence`. Si la evidencia no
+                se puede guardar, el reporte se borra y responde `503`.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/ReportCreate' }
+            responses:
+                '201':
+                    description: Reporte creado.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [report_id, status]
+                                properties:
+                                    report_id: { type: string, format: uuid }
+                                    status:
+                                        {
+                                            $ref: '#/components/schemas/ReportStatus',
+                                        }
+                '400':
+                    description: '`VALIDATION_ERROR`, `CANNOT_REPORT_SELF` o `INVALID_CONTENT_TYPE`.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/AccountSanctioned' }
+                '404':
+                    description: '`NOT_FOUND`: el contenido no existe, no es visible o hay un bloqueo entre las cuentas.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '409':
+                    description: '`ALREADY_REPORTED`: ya reportaste este contenido.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '413': { $ref: '#/components/responses/PayloadTooLarge' }
+                '429':
+                    description: '`TOO_MANY_REPORTS`: más de 10 reportes en una hora.'
+                    headers:
+                        RateLimit: { $ref: '#/components/headers/RateLimit' }
+                        RateLimit-Policy:
+                            { $ref: '#/components/headers/RateLimitPolicy' }
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [error, retry_after]
+                                properties:
+                                    error: { const: TOO_MANY_REPORTS }
+                                    retry_after:
+                                        {
+                                            type: integer,
+                                            minimum: 1,
+                                            description: Segundos para poder reportar de nuevo.,
+                                        }
+                '503':
+                    description: '`EVIDENCE_STORAGE_UNAVAILABLE`, `AUTH_NOT_CONFIGURED` o `ACCOUNT_STATUS_UNAVAILABLE`.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+
+    /reports/me:
+        get:
+            tags: [App]
+            summary: Reportes que hice
+            parameters:
+                - name: limit
+                  in: query
+                  schema:
+                      { type: integer, minimum: 1, maximum: 100, default: 50 }
+                - name: before
+                  in: query
+                  description: Devuelve los reportes creados antes de esta fecha (para paginar).
+                  schema: { type: string, format: date-time }
+            responses:
+                '200':
+                    description: Del más reciente al más antiguo.
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items: { $ref: '#/components/schemas/MyReport' }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/AccountSanctioned' }
+                '503': { $ref: '#/components/responses/NotConfigured' }
+
+    /admin/me:
+        get:
+            tags: [Cola]
+            summary: Perfil y rol de quien inició sesión en el panel
+            responses:
+                '200':
+                    description: Perfil del moderador.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required:
+                                    [id, username, full_name, avatar_url, role]
+                                properties:
+                                    id: { type: string, format: uuid }
+                                    username: { type: string }
+                                    full_name: { type: string }
+                                    avatar_url: { type: [string, 'null'] }
+                                    role:
+                                        {
+                                            $ref: '#/components/schemas/StaffRole',
+                                        }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+                '404': { $ref: '#/components/responses/NotFound' }
+
+    /admin/metrics:
+        get:
+            tags: [Cola]
+            summary: Métricas del dashboard
+            responses:
+                '200':
+                    description: Conteos actuales y de las últimas 8 semanas (UTC).
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Metrics' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+
+    /admin/reports:
+        get:
+            tags: [Cola]
+            summary: Cola de reportes
+            description: Ordenada del más reciente al más antiguo. Pagina con `next_cursor`.
+            parameters:
+                - name: status
+                  in: query
+                  description: Uno o varios estados separados por coma, por ejemplo `pending,in_review`.
+                  schema:
+                      {
+                          type: string,
+                          maxLength: 64,
+                          examples: ['pending,in_review'],
+                      }
+                - name: target_type
+                  in: query
+                  schema: { $ref: '#/components/schemas/ReportTarget' }
+                - name: reason
+                  in: query
+                  schema: { $ref: '#/components/schemas/ReportReason' }
+                - name: assigned_to
+                  in: query
+                  description: '`me` muestra solo los casos que tomé.'
+                  schema: { const: me }
+                - name: since
+                  in: query
+                  description: Solo reportes creados después de esta fecha; el panel lo usa para avisar de reportes nuevos.
+                  schema: { type: string, format: date-time }
+                - $ref: '#/components/parameters/Cursor'
+                - name: limit
+                  in: query
+                  schema:
+                      { type: integer, minimum: 1, maximum: 100, default: 25 }
+            responses:
+                '200':
+                    description: Una página de la cola.
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/ReportQueue' }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+
+    /admin/reports/{id}:
+        get:
+            tags: [Cola]
+            summary: Detalle de un reporte con su evidencia
+            description: |
+                Cada consulta queda en la bitácora como `view_evidence`. `evidence.media_url` es un enlace SAS
+                de solo lectura que vence en 15 minutos (`expires_at`); no se guarda ni se comparte.
+            parameters:
+                - $ref: '#/components/parameters/ReportId'
+            responses:
+                '200':
+                    description: Detalle del reporte.
+                    content:
+                        application/json:
+                            schema:
+                                { $ref: '#/components/schemas/ReportDetail' }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+                '404': { $ref: '#/components/responses/NotFound' }
+
+    /admin/reports/{id}/claim:
+        post:
+            tags: [Cola]
+            summary: Tomar un caso
+            description: Pasa el reporte a `in_review` y lo asigna a quien llama. Tomar dos veces el mismo caso propio no falla.
+            parameters:
+                - $ref: '#/components/parameters/ReportId'
+            responses:
+                '200':
+                    description: El caso es tuyo.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [report_id, status, assigned_to]
+                                properties:
+                                    report_id: { type: string, format: uuid }
+                                    status: { const: in_review }
+                                    assigned_to:
+                                        type: object
+                                        required: [id]
+                                        properties:
+                                            id: { type: string, format: uuid }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+                '404': { $ref: '#/components/responses/NotFound' }
+                '409':
+                    description: '`ALREADY_CLAIMED`: otra persona lo tomó o ya se cerró.'
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [error, status, assigned_to]
+                                properties:
+                                    error: { const: ALREADY_CLAIMED }
+                                    status:
+                                        {
+                                            $ref: '#/components/schemas/ReportStatus',
+                                        }
+                                    assigned_to:
+                                        oneOf:
+                                            - {
+                                                  $ref: '#/components/schemas/UserRef',
+                                              }
+                                            - { type: 'null' }
+
+    /admin/reports/{id}/actions:
+        post:
+            tags: [Cola]
+            summary: Resolver un reporte
+            description: |
+                Aplica la acción, la registra en la bitácora y cierra el reporte junto con los demás reportes
+                pendientes del mismo contenido. Notifica al autor (salvo `dismiss`) y a quienes reportaron.
+                Un moderador solo puede resolver casos que tomó; un admin puede resolver cualquiera.
+            parameters:
+                - $ref: '#/components/parameters/ReportId'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/ReportAction' }
+            responses:
+                '200':
+                    description: Reporte cerrado.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [report_id, status, closed_count]
+                                properties:
+                                    report_id: { type: string, format: uuid }
+                                    status: { enum: [resolved, dismissed] }
+                                    closed_count:
+                                        {
+                                            type: integer,
+                                            minimum: 1,
+                                            description: Reportes cerrados,
+                                            contando este.,
+                                        }
+                '400':
+                    description: '`VALIDATION_ERROR` o `INVALID_ACTION_FOR_TARGET` (ocultar un perfil).'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403':
+                    description: |
+                        `FORBIDDEN`, `NOT_ASSIGNED`, `CANNOT_SANCTION_SELF`, `CANNOT_SANCTION_ADMIN`,
+                        `CANNOT_SANCTION_MODERATOR` o una sanción de la propia cuenta.
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '404': { $ref: '#/components/responses/NotFound' }
+                '409':
+                    description: '`ALREADY_RESOLVED`, `AUTHOR_NOT_FOUND` o `ALREADY_BANNED`.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '413': { $ref: '#/components/responses/PayloadTooLarge' }
+
+    /admin/users:
+        get:
+            tags: [Usuarios]
+            summary: Buscar cuentas
+            description: Máximo 20 resultados. Sin `q`, muestra las cuentas más recientes.
+            parameters:
+                - name: q
+                  in: query
+                  description: Busca en username y nombre. Un username exacto sale primero.
+                  schema: { type: string, minLength: 2, maxLength: 50 }
+                - name: status
+                  in: query
+                  schema: { $ref: '#/components/schemas/AccountStatus' }
+            responses:
+                '200':
+                    description: Resultados.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [users, has_more, total_accounts]
+                                properties:
+                                    users:
+                                        type: array
+                                        items:
+                                            {
+                                                $ref: '#/components/schemas/UserSummary',
+                                            }
+                                    has_more: { type: boolean }
+                                    total_accounts: { type: integer }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+
+    /admin/users/{id}:
+        get:
+            tags: [Usuarios]
+            summary: Perfil de moderación de una cuenta
+            parameters:
+                - $ref: '#/components/parameters/UserId'
+            responses:
+                '200':
+                    description: Perfil, conteos e historial de sanciones (últimas 50).
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/UserProfile' }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+                '404': { $ref: '#/components/responses/NotFound' }
+
+    /admin/users/{id}/hidden-content:
+        get:
+            tags: [Usuarios]
+            summary: Contenido oculto de una cuenta
+            parameters:
+                - $ref: '#/components/parameters/UserId'
+                - $ref: '#/components/parameters/Cursor'
+                - name: limit
+                  in: query
+                  schema:
+                      { type: integer, minimum: 1, maximum: 50, default: 20 }
+            responses:
+                '200':
+                    description: Del más reciente al más antiguo.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [items, next_cursor]
+                                properties:
+                                    items:
+                                        type: array
+                                        items:
+                                            {
+                                                $ref: '#/components/schemas/HiddenItem',
+                                            }
+                                    next_cursor:
+                                        {
+                                            $ref: '#/components/schemas/NextCursor',
+                                        }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+                '404': { $ref: '#/components/responses/NotFound' }
+
+    /admin/users/{id}/restore:
+        post:
+            tags: [Usuarios]
+            summary: Quitar una suspensión o un baneo
+            description: Un moderador solo puede revertir sanciones que aplicó; un admin, cualquiera.
+            parameters:
+                - $ref: '#/components/parameters/UserId'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            additionalProperties: false
+                            required: [notes]
+                            properties:
+                                notes:
+                                    {
+                                        type: string,
+                                        minLength: 1,
+                                        maxLength: 1000,
+                                    }
+            responses:
+                '200':
+                    description: La cuenta vuelve a estar activa.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [id, account_status]
+                                properties:
+                                    id: { type: string, format: uuid }
+                                    account_status: { const: active }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403':
+                    description: '`FORBIDDEN`, `ONLY_ADMIN_CAN_RESTORE` o una sanción de la propia cuenta.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '404': { $ref: '#/components/responses/NotFound' }
+                '409':
+                    description: '`NOT_SANCTIONED`: la cuenta ya está activa.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+
+    /admin/content/{type}/{id}/restore:
+        post:
+            tags: [Usuarios]
+            summary: Volver a mostrar contenido oculto
+            description: Un moderador solo puede restaurar lo que ocultó; un admin, cualquier contenido.
+            parameters:
+                - name: type
+                  in: path
+                  required: true
+                  schema: { enum: [post, fragment, comment, message] }
+                - name: id
+                  in: path
+                  required: true
+                  schema: { type: string, format: uuid }
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            additionalProperties: false
+                            properties:
+                                notes: { type: string, maxLength: 1000 }
+            responses:
+                '200':
+                    description: El contenido es visible otra vez.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [type, id, hidden]
+                                properties:
+                                    type:
+                                        {
+                                            enum:
+                                                [
+                                                    post,
+                                                    fragment,
+                                                    comment,
+                                                    message,
+                                                ],
+                                        }
+                                    id: { type: string, format: uuid }
+                                    hidden: { const: false }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403':
+                    description: '`FORBIDDEN`, `ONLY_ADMIN_CAN_RESTORE` o una sanción de la propia cuenta.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '404':
+                    description: '`NOT_HIDDEN`: no existe o no está oculto.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+
+    /admin/audit:
+        get:
+            tags: [Administración]
+            summary: Bitácora de moderación
+            parameters:
+                - name: moderator_id
+                  in: query
+                  schema: { type: string, format: uuid }
+                - name: action
+                  in: query
+                  schema: { $ref: '#/components/schemas/ModAction' }
+                - name: from
+                  in: query
+                  description: Incluye esta fecha.
+                  schema: { type: string, format: date-time }
+                - name: to
+                  in: query
+                  description: Excluye esta fecha.
+                  schema: { type: string, format: date-time }
+                - $ref: '#/components/parameters/Cursor'
+                - name: limit
+                  in: query
+                  schema:
+                      { type: integer, minimum: 1, maximum: 100, default: 25 }
+            responses:
+                '200':
+                    description: Del más reciente al más antiguo.
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/AuditPage' }
+                '400': { $ref: '#/components/responses/ValidationError' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+
+    /admin/roles:
+        get:
+            tags: [Administración]
+            summary: Equipo de moderación
+            responses:
+                '200':
+                    description: Admins primero, luego moderadores.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [members, generated_at]
+                                properties:
+                                    members:
+                                        type: array
+                                        items:
+                                            {
+                                                $ref: '#/components/schemas/TeamMember',
+                                            }
+                                    generated_at:
+                                        { type: string, format: date-time }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+        post:
+            tags: [Administración]
+            summary: Dar o cambiar un rol
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            additionalProperties: false
+                            required: [user_id, role]
+                            properties:
+                                user_id: { type: string, format: uuid }
+                                role: { $ref: '#/components/schemas/StaffRole' }
+            responses:
+                '201':
+                    description: Rol asignado.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [user_id, role]
+                                properties:
+                                    user_id: { type: string, format: uuid }
+                                    role:
+                                        {
+                                            $ref: '#/components/schemas/StaffRole',
+                                        }
+                '400':
+                    description: '`VALIDATION_ERROR`, `CANNOT_CHANGE_OWN_ROLE` o `LAST_ADMIN`.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+                '404': { $ref: '#/components/responses/NotFound' }
+                '409':
+                    description: '`ACCOUNT_SANCTIONED` o `ALREADY_HAS_ROLE`.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+
+    /admin/roles/{userId}:
+        delete:
+            tags: [Administración]
+            summary: Quitar el rol a alguien del equipo
+            parameters:
+                - name: userId
+                  in: path
+                  required: true
+                  schema: { type: string, format: uuid }
+            responses:
+                '204':
+                    description: Rol eliminado.
+                '400':
+                    description: '`VALIDATION_ERROR`, `CANNOT_REMOVE_OWN_ROLE` o `LAST_ADMIN`.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '403': { $ref: '#/components/responses/StaffForbidden' }
+                '404':
+                    description: '`NOT_A_MEMBER`.'
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+
+components:
+    securitySchemes:
+        supabaseJwt:
+            type: http
+            scheme: bearer
+            bearerFormat: JWT
+            description: Access token de Supabase Auth (el mismo de la sesión de la app o del panel).
+
+    parameters:
+        ReportId:
+            name: id
+            in: path
+            required: true
+            schema: { type: string, format: uuid }
+        UserId:
+            name: id
+            in: path
+            required: true
+            schema: { type: string, format: uuid }
+        Cursor:
+            name: cursor
+            in: query
+            description: El `next_cursor` de la página anterior.
+            schema: { type: string, maxLength: 200 }
+
+    headers:
+        NoStore:
+            schema: { const: no-store }
+        RateLimit:
+            description: Peticiones restantes y segundos para el reinicio (draft-8).
+            schema: { type: string }
+        RateLimitPolicy:
+            schema: { type: string }
+
+    responses:
+        Unauthorized:
+            description: '`UNAUTHORIZED`: falta el token, está vencido o no es de este proyecto.'
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/Error' }
+        AccountSanctioned:
+            description: '`ACCOUNT_SUSPENDED` (con `until`) o `ACCOUNT_BANNED`.'
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/SanctionError' }
+        StaffForbidden:
+            description: '`FORBIDDEN` (sin el rol necesario), `ACCOUNT_SUSPENDED` o `ACCOUNT_BANNED`.'
+            content:
+                application/json:
+                    schema:
+                        anyOf:
+                            - { $ref: '#/components/schemas/Error' }
+                            - { $ref: '#/components/schemas/SanctionError' }
+        NotFound:
+            description: '`NOT_FOUND`.'
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/Error' }
+        ValidationError:
+            description: '`VALIDATION_ERROR`.'
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/Error' }
+        PayloadTooLarge:
+            description: '`PAYLOAD_TOO_LARGE`: el body pasa de 100 KB.'
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/Error' }
+        NotConfigured:
+            description: '`AUTH_NOT_CONFIGURED` o `ACCOUNT_STATUS_UNAVAILABLE`: a la API le falta configuración.'
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/Error' }
+
+    schemas:
+        Error:
+            type: object
+            required: [error]
+            properties:
+                error: { type: string, examples: [NOT_FOUND] }
+                issues:
+                    type: array
+                    description: Solo en `VALIDATION_ERROR` del body o de la query.
+                    items: { type: object }
+
+        SanctionError:
+            type: object
+            required: [error]
+            properties:
+                error: { enum: [ACCOUNT_SUSPENDED, ACCOUNT_BANNED] }
+                until:
+                    type: [string, 'null']
+                    format: date-time
+                    description: Fin de la suspensión. No aparece en un baneo.
+
+        Health:
+            type: object
+            required: [status, db, blob]
+            properties:
+                status: { enum: [ok, error] }
+                db: { enum: [ok, error] }
+                blob: { enum: [ok, error] }
+
+        ReportTarget:
+            enum: [post, fragment, comment, message, profile]
+        ReportReason:
+            enum:
+                [
+                    spam,
+                    scam,
+                    false account,
+                    bullying,
+                    hate speech,
+                    explicit content,
+                ]
+        ReportStatus:
+            enum: [pending, in_review, resolved, dismissed]
+        AccountStatus:
+            enum: [active, suspended, banned]
+        StaffRole:
+            enum: [moderator, admin]
+        ModAction:
+            enum:
+                [
+                    claim,
+                    view_evidence,
+                    dismiss,
+                    hide_content,
+                    warn,
+                    suspend,
+                    ban,
+                    restore,
+                    grant_role,
+                    revoke_role,
+                ]
+        NextCursor:
+            type: [string, 'null']
+            description: '`null` cuando no hay más páginas.'
+
+        UserRef:
+            type: object
+            required: [id, username]
+            properties:
+                id: { type: string, format: uuid }
+                username: { type: [string, 'null'] }
+        UsernameRef:
+            type: object
+            required: [username]
+            properties:
+                username: { type: string }
+        Person:
+            type: object
+            required: [id, username, avatar_url]
+            properties:
+                id: { type: string, format: uuid }
+                username: { type: [string, 'null'] }
+                avatar_url: { type: [string, 'null'] }
+
+        ReportCreate:
+            type: object
+            additionalProperties: false
+            required: [target_id, target_type, reason]
+            properties:
+                target_id: { type: string, format: uuid }
+                target_type: { $ref: '#/components/schemas/ReportTarget' }
+                reason: { $ref: '#/components/schemas/ReportReason' }
+                details: { type: string, maxLength: 500 }
+
+        MyReport:
+            type: object
+            required: [report_id, target_type, reason, status, created_at]
+            properties:
+                report_id: { type: string, format: uuid }
+                target_type: { $ref: '#/components/schemas/ReportTarget' }
+                reason: { $ref: '#/components/schemas/ReportReason' }
+                status: { $ref: '#/components/schemas/ReportStatus' }
+                created_at: { type: string, format: date-time }
+
+        Metrics:
+            type: object
+            required:
+                [
+                    generated_at,
+                    open_reports,
+                    resolved_per_week,
+                    reports_by_reason,
+                    users,
+                    avg_resolution_time_hours,
+                ]
+            properties:
+                generated_at: { type: string, format: date-time }
+                open_reports:
+                    type: object
+                    required: [pending, in_review, total]
+                    properties:
+                        pending: { type: integer }
+                        in_review: { type: integer }
+                        total: { type: integer }
+                resolved_per_week:
+                    type: array
+                    description: 8 semanas, de la más antigua a la actual; las semanas empiezan en lunes.
+                    items:
+                        type: object
+                        required: [week_start, count]
+                        properties:
+                            week_start: { type: string, format: date }
+                            count: { type: integer }
+                reports_by_reason:
+                    type: array
+                    items:
+                        type: object
+                        required: [reason, count]
+                        properties:
+                            reason:
+                                { $ref: '#/components/schemas/ReportReason' }
+                            count: { type: integer }
+                users:
+                    type: object
+                    required: [suspended, banned]
+                    properties:
+                        suspended: { type: integer }
+                        banned: { type: integer }
+                avg_resolution_time_hours: { type: [number, 'null'] }
+
+        QueueItem:
+            type: object
+            required:
+                [
+                    report_id,
+                    target_type,
+                    target_id,
+                    reason,
+                    status,
+                    created_at,
+                    reporter,
+                    target_owner,
+                    target_report_count,
+                    assigned_to,
+                ]
+            properties:
+                report_id: { type: string, format: uuid }
+                target_type: { $ref: '#/components/schemas/ReportTarget' }
+                target_id: { type: string, format: uuid }
+                reason: { $ref: '#/components/schemas/ReportReason' }
+                status: { $ref: '#/components/schemas/ReportStatus' }
+                created_at: { type: string, format: date-time }
+                reporter:
+                    oneOf:
+                        - { $ref: '#/components/schemas/UsernameRef' }
+                        - { type: 'null' }
+                target_owner:
+                    description: Autor del contenido reportado; se conserva aunque el contenido se haya borrado.
+                    oneOf:
+                        - type: object
+                          required: [id, username, full_name, avatar_url]
+                          properties:
+                              id: { type: string, format: uuid }
+                              username: { type: [string, 'null'] }
+                              full_name: { type: [string, 'null'] }
+                              avatar_url: { type: [string, 'null'] }
+                        - { type: 'null' }
+                target_report_count:
+                    {
+                        type: integer,
+                        description: Reportes totales del mismo contenido.,
+                    }
+                assigned_to:
+                    oneOf:
+                        - { $ref: '#/components/schemas/UserRef' }
+                        - { type: 'null' }
+
+        ReportQueue:
+            type: object
+            required: [reports, next_cursor, total, open_count]
+            properties:
+                reports:
+                    type: array
+                    items: { $ref: '#/components/schemas/QueueItem' }
+                next_cursor: { $ref: '#/components/schemas/NextCursor' }
+                total:
+                    {
+                        type: integer,
+                        description: Reportes que cumplen los filtros.,
+                    }
+                open_count:
+                    {
+                        type: integer,
+                        description: Reportes pendientes o en revisión,
+                        sin filtros.,
+                    }
+
+        ReportDetail:
+            type: object
+            required:
+                - report_id
+                - target_type
+                - target_id
+                - reason
+                - details
+                - status
+                - created_at
+                - resolved_at
+                - reporter
+                - assigned_to
+                - author
+                - account_owner
+                - content
+                - evidence
+                - related_reports
+                - author_sanctions
+            properties:
+                report_id: { type: string, format: uuid }
+                target_type: { $ref: '#/components/schemas/ReportTarget' }
+                target_id: { type: string, format: uuid }
+                reason: { $ref: '#/components/schemas/ReportReason' }
+                details: { type: [string, 'null'] }
+                status: { $ref: '#/components/schemas/ReportStatus' }
+                created_at: { type: string, format: date-time }
+                resolved_at: { type: [string, 'null'], format: date-time }
+                reporter:
+                    oneOf:
+                        - { $ref: '#/components/schemas/UserRef' }
+                        - { type: 'null' }
+                assigned_to:
+                    oneOf:
+                        - { $ref: '#/components/schemas/UserRef' }
+                        - { type: 'null' }
+                author:
+                    oneOf:
+                        - { $ref: '#/components/schemas/Person' }
+                        - { type: 'null' }
+                account_owner:
+                    description: Dueño de la cuenta donde se publicó; solo en posts y fragmentos.
+                    oneOf:
+                        - { $ref: '#/components/schemas/Person' }
+                        - { type: 'null' }
+                content:
+                    type: object
+                    required: [state, posted_at, text]
+                    properties:
+                        state: { enum: [visible, hidden, deleted] }
+                        posted_at: { type: [string, 'null'], format: date-time }
+                        text:
+                            type: [string, 'null']
+                            description: Texto de la evidencia guardada al reportar; si no hay, el texto actual.
+                evidence:
+                    oneOf:
+                        - type: object
+                          required:
+                              [captured_at, media_url, media_type, expires_at]
+                          properties:
+                              captured_at: { type: string, format: date-time }
+                              media_url:
+                                  {
+                                      type: [string, 'null'],
+                                      description: Enlace SAS de lectura.,
+                                  }
+                              media_type: { enum: [image, video] }
+                              expires_at: { type: string, format: date-time }
+                        - { type: 'null' }
+                related_reports:
+                    type: array
+                    description: Otros reportes del mismo contenido (máximo 20).
+                    items:
+                        type: object
+                        required: [report_id, status, created_at, reporter]
+                        properties:
+                            report_id: { type: string, format: uuid }
+                            status:
+                                { $ref: '#/components/schemas/ReportStatus' }
+                            created_at: { type: string, format: date-time }
+                            reporter:
+                                oneOf:
+                                    - {
+                                          $ref: '#/components/schemas/UsernameRef',
+                                      }
+                                    - { type: 'null' }
+                author_sanctions:
+                    type: array
+                    description: Advertencias, suspensiones y baneos previos del autor (máximo 20).
+                    items:
+                        type: object
+                        required: [action, notes, suspend_until, created_at]
+                        properties:
+                            action: { enum: [warn, suspend, ban] }
+                            notes: { type: [string, 'null'] }
+                            suspend_until:
+                                { type: [string, 'null'], format: date-time }
+                            created_at: { type: string, format: date-time }
+
+        ReportAction:
+            oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action]
+                  properties:
+                      action: { const: dismiss }
+                      notes: { $ref: '#/components/schemas/ActionNotes' }
+                - type: object
+                  additionalProperties: false
+                  required: [action]
+                  properties:
+                      action: { const: hide_content }
+                      notes: { $ref: '#/components/schemas/ActionNotes' }
+                - type: object
+                  additionalProperties: false
+                  required: [action]
+                  properties:
+                      action: { const: warn }
+                      notes: { $ref: '#/components/schemas/ActionNotes' }
+                - type: object
+                  additionalProperties: false
+                  required: [action, suspend_days]
+                  properties:
+                      action: { const: suspend }
+                      suspend_days: { type: integer, minimum: 1, maximum: 30 }
+                      notes: { $ref: '#/components/schemas/ActionNotes' }
+                - type: object
+                  additionalProperties: false
+                  required: [action, notes]
+                  properties:
+                      action: { const: ban }
+                      notes:
+                          type: string
+                          minLength: 10
+                          maxLength: 1000
+                          description: Obligatorias en un baneo.
+        ActionNotes:
+            type: string
+            maxLength: 1000
+
+        UserSummary:
+            type: object
+            required:
+                [
+                    id,
+                    username,
+                    full_name,
+                    avatar_url,
+                    account_status,
+                    created_at,
+                    last_active_at,
+                    reports_received,
+                ]
+            properties:
+                id: { type: string, format: uuid }
+                username: { type: string }
+                full_name: { type: string }
+                avatar_url: { type: [string, 'null'] }
+                account_status: { $ref: '#/components/schemas/AccountStatus' }
+                created_at: { type: string, format: date-time }
+                last_active_at: { type: string, format: date-time }
+                reports_received: { type: integer }
+
+        TimelineEvent:
+            type: object
+            required:
+                [
+                    id,
+                    action,
+                    created_at,
+                    moderator,
+                    report_id,
+                    notes,
+                    suspend_until,
+                ]
+            properties:
+                id: { type: string, format: uuid }
+                action: { enum: [warn, suspend, ban, restore] }
+                created_at: { type: string, format: date-time }
+                moderator: { $ref: '#/components/schemas/UserRef' }
+                report_id: { type: [string, 'null'], format: uuid }
+                notes: { type: [string, 'null'] }
+                suspend_until: { type: [string, 'null'], format: date-time }
+
+        UserProfile:
+            type: object
+            required:
+                [
+                    id,
+                    username,
+                    full_name,
+                    avatar_url,
+                    created_at,
+                    account_status,
+                    suspended_until,
+                    active_sanction,
+                    counts,
+                    timeline,
+                ]
+            properties:
+                id: { type: string, format: uuid }
+                username: { type: string }
+                full_name: { type: string }
+                avatar_url: { type: [string, 'null'] }
+                created_at: { type: string, format: date-time }
+                account_status: { $ref: '#/components/schemas/AccountStatus' }
+                suspended_until: { type: [string, 'null'], format: date-time }
+                active_sanction:
+                    oneOf:
+                        - { $ref: '#/components/schemas/TimelineEvent' }
+                        - { type: 'null' }
+                counts:
+                    type: object
+                    required:
+                        [
+                            reports_received,
+                            reports_received_targets,
+                            reports_made,
+                            reports_made_dismissed,
+                            sanctions,
+                        ]
+                    properties:
+                        reports_received: { type: integer }
+                        reports_received_targets:
+                            {
+                                type: integer,
+                                description: Contenidos distintos reportados.,
+                            }
+                        reports_made: { type: integer }
+                        reports_made_dismissed: { type: integer }
+                        sanctions: { type: integer }
+                timeline:
+                    type: array
+                    items: { $ref: '#/components/schemas/TimelineEvent' }
+
+        HiddenItem:
+            type: object
+            required:
+                [
+                    type,
+                    id,
+                    hidden_at,
+                    excerpt,
+                    media_url,
+                    account_owner,
+                    hidden_by,
+                    report_id,
+                ]
+            properties:
+                type: { enum: [post, fragment, comment, message] }
+                id: { type: string, format: uuid }
+                hidden_at: { type: string, format: date-time }
+                excerpt: { type: [string, 'null'], maxLength: 140 }
+                media_url:
+                    {
+                        type: [string, 'null'],
+                        description: Enlace SAS de lectura de 15 minutos.,
+                    }
+                account_owner:
+                    oneOf:
+                        - { $ref: '#/components/schemas/UsernameRef' }
+                        - { type: 'null' }
+                hidden_by:
+                    oneOf:
+                        - { $ref: '#/components/schemas/UserRef' }
+                        - { type: 'null' }
+                report_id: { type: [string, 'null'], format: uuid }
+
+        AuditPage:
+            type: object
+            required: [entries, next_cursor, total, range]
+            properties:
+                entries:
+                    type: array
+                    items:
+                        type: object
+                        required:
+                            [
+                                id,
+                                action,
+                                created_at,
+                                moderator,
+                                target,
+                                report_id,
+                                notes,
+                                role,
+                                suspend_until,
+                            ]
+                        properties:
+                            id: { type: string, format: uuid }
+                            action: { $ref: '#/components/schemas/ModAction' }
+                            created_at: { type: string, format: date-time }
+                            moderator: { $ref: '#/components/schemas/UserRef' }
+                            target:
+                                type: object
+                                required: [type, id, username]
+                                properties:
+                                    type:
+                                        {
+                                            $ref: '#/components/schemas/ReportTarget',
+                                        }
+                                    id: { type: string, format: uuid }
+                                    username: { type: [string, 'null'] }
+                            report_id: { type: [string, 'null'], format: uuid }
+                            notes: { type: [string, 'null'] }
+                            role:
+                                oneOf:
+                                    - { $ref: '#/components/schemas/StaffRole' }
+                                    - { type: 'null' }
+                            suspend_until:
+                                { type: [string, 'null'], format: date-time }
+                next_cursor: { $ref: '#/components/schemas/NextCursor' }
+                total: { type: integer }
+                range:
+                    type: object
+                    required: [from, to]
+                    properties:
+                        from: { type: [string, 'null'], format: date-time }
+                        to: { type: [string, 'null'], format: date-time }
+
+        TeamMember:
+            type: object
+            required:
+                [
+                    user_id,
+                    username,
+                    full_name,
+                    avatar_url,
+                    role,
+                    granted_by,
+                    granted_at,
+                    is_self,
+                    is_last_admin,
+                ]
+            properties:
+                user_id: { type: string, format: uuid }
+                username: { type: string }
+                full_name: { type: string }
+                avatar_url: { type: [string, 'null'] }
+                role: { $ref: '#/components/schemas/StaffRole' }
+                granted_by:
+                    oneOf:
+                        - { $ref: '#/components/schemas/UsernameRef' }
+                        - { type: 'null' }
+                granted_at: { type: string, format: date-time }
+                is_self: { type: boolean }
+                is_last_admin:
+                    {
+                        type: boolean,
+                        description: No se le puede quitar el rol.,
+                    }

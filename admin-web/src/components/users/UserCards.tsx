@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Link } from "react-router";
 
@@ -113,9 +114,11 @@ export function ProfileIdentityCard({ profile }: { profile: UserProfile }) {
             <p className="text-[13px] text-muted-foreground">
               Applied by {sanction.appliedBy} · {sanction.appliedAt}
             </p>
-            <Link to={`/reports/${sanction.reportId}`} className="text-[13px] text-link hover:underline">
-              Report {sanction.reportCode} ↗
-            </Link>
+            {sanction.reportId && (
+              <Link to={`/reports/${sanction.reportId}`} className="text-[13px] text-link hover:underline">
+                Report {sanction.reportCode} ↗
+              </Link>
+            )}
           </>
         )}
       </div>
@@ -166,23 +169,47 @@ function HiddenContentItem({
   handle: string;
   onRestore: () => void;
 }) {
+  const [revealed, setRevealed] = useState(false);
+  const label = contentTypes[item.contentType].label;
+  const title = item.reportCode ? `${label} · ${item.reportCode}` : label;
+
   return (
     <li className="flex items-center gap-4 py-3">
-      <div className="h-[78px] w-[112px] shrink-0 overflow-hidden rounded-xl bg-soft">
-        {item.mediaUrl && <img src={item.mediaUrl} alt="" className="size-full object-cover" />}
+      <div className="relative h-[78px] w-[112px] shrink-0 overflow-hidden rounded-xl bg-soft">
+        {item.mediaUrl && (
+          <>
+            <img
+              src={item.mediaUrl}
+              alt={`Hidden ${label.toLowerCase()}`}
+              className="size-full object-cover"
+              style={revealed ? undefined : { filter: "blur(10px)" }}
+            />
+            {!revealed && (
+              <button
+                type="button"
+                onClick={() => setRevealed(true)}
+                className="absolute inset-0 flex items-center justify-center bg-[rgba(24,34,64,0.5)] text-xs text-white"
+              >
+                Click to reveal
+              </button>
+            )}
+          </>
+        )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <p className="text-lg font-bold">
-          {contentTypes[item.contentType].label} · {item.reportCode}
-        </p>
+        <p className="text-lg font-bold">{title}</p>
         <p className="text-[15px]">Posted by {handle}</p>
-        <p className="text-sm text-muted-foreground">On {item.profileOwnerHandle}'s profile</p>
-        <p className="text-[13px] text-muted-foreground">Hidden · {item.hiddenAt}</p>
+        {item.profileOwnerHandle && (
+          <p className="text-sm text-muted-foreground">On {item.profileOwnerHandle}'s profile</p>
+        )}
+        {item.excerpt && <p className="line-clamp-2 text-sm break-words">{item.excerpt}</p>}
+        <p className="text-[13px] text-muted-foreground">
+          {["Hidden", item.hiddenBy ? `by ${item.hiddenBy}` : null, item.hiddenAt]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
       </div>
-      <Button
-        onClick={onRestore}
-        aria-label={`Restore ${contentTypes[item.contentType].label} ${item.reportCode}`}
-      >
+      <Button onClick={onRestore} aria-label={`Restore ${title}`}>
         Restore
       </Button>
     </li>
@@ -300,6 +327,33 @@ export function RestoreAccountDialog({
       >
         <NotesField length={notes.length} required {...form.register("notes")} />
       </form>
+    </ConfirmDialog>
+  );
+}
+
+export function RestoreContentDialog({
+  item,
+  onConfirm,
+  onCancel,
+}: {
+  item: HiddenContent;
+  onConfirm: (notes: string) => void;
+  onCancel: () => void;
+}) {
+  const [notes, setNotes] = useState("");
+  const label = contentTypes[item.contentType].label.toLowerCase();
+
+  return (
+    <ConfirmDialog
+      open
+      icon="rotate-ccw"
+      title={`Restore this ${label}`}
+      description="It will be visible again for everyone. The action is recorded in the audit log."
+      confirmLabel="Restore"
+      onConfirm={() => onConfirm(notes)}
+      onCancel={onCancel}
+    >
+      <NotesField length={notes.length} value={notes} onChange={(event) => setNotes(event.target.value)} />
     </ConfirmDialog>
   );
 }

@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { actionFailedToast } from "@/constants/feedback";
-import { type Credentials, moderation } from "@/services/moderation";
+import { actionFailedToast, apiErrorMessages } from "@/constants/feedback";
+import { ApiError } from "@/services/api/client";
+import { CaseTakenError, type Credentials, moderation } from "@/services/moderation";
 import type { Resolution, TeamRole } from "@/types/moderation";
 
 import { keys } from "./queries";
@@ -15,19 +16,56 @@ function useModerationMutation<Variables, Result>(mutationFn: (variables: Variab
   return useMutation({
     mutationFn,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
-    onError: () => toast.error(actionFailedToast.title, { description: actionFailedToast.message }),
+    onError: (error) => {
+      const message = error instanceof ApiError ? apiErrorMessages[error.code] : undefined;
+      if (message) {
+        toast.error(message);
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        return;
+      }
+      toast.error(actionFailedToast.title, { description: actionFailedToast.message });
+    },
   });
 }
 
-export const useTakeCase = () => useModerationMutation((reportId: string) => moderation.takeCase(reportId));
+export function useTakeCase() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reportId: string) => moderation.takeCase(reportId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    onError: (error) => {
+      if (error instanceof CaseTakenError) {
+        toast.error(
+          error.assignee ? `Already taken by ${error.assignee}` : "This case is no longer available",
+        );
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        return;
+      }
+      toast.error(actionFailedToast.title, { description: actionFailedToast.message });
+    },
+  });
+}
 
 export const useRevealEvidence = () =>
   useModerationMutation((reportId: string) => moderation.revealEvidence(reportId));
 
-export const useResolveReport = () =>
-  useModerationMutation(({ reportId, resolution }: { reportId: string; resolution: Resolution }) =>
-    moderation.resolveReport(reportId, resolution),
-  );
+export function useResolveReport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reportId, resolution }: { reportId: string; resolution: Resolution }) =>
+      moderation.resolveReport(reportId, resolution),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    onError: (error) => {
+      const message = error instanceof ApiError ? apiErrorMessages[error.code] : undefined;
+      if (message) {
+        toast.error(message);
+        void queryClient.invalidateQueries({ queryKey: keys.all });
+        return;
+      }
+      toast.error(actionFailedToast.title, { description: actionFailedToast.message });
+    },
+  });
+}
 
 export const useMarkNewReportsSeen = () => useModerationMutation(() => moderation.markNewReportsSeen());
 
@@ -37,8 +75,9 @@ export const useRestoreAccount = () =>
   );
 
 export const useRestoreContent = () =>
-  useModerationMutation(({ userId, contentId }: { userId: string; contentId: string }) =>
-    moderation.restoreContent(userId, contentId),
+  useModerationMutation(
+    ({ userId, contentId, notes }: { userId: string; contentId: string; notes?: string }) =>
+      moderation.restoreContent(userId, contentId, notes),
   );
 
 export const useAddMember = () =>
@@ -54,7 +93,7 @@ export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (credentials: Credentials) => moderation.signIn(credentials),
-    onSuccess: () => queryClient.removeQueries({ queryKey: keys.all }),
+    onSuccess: () => queryClient.removeQueries(),
   });
 }
 
@@ -62,6 +101,6 @@ export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => moderation.signOut(),
-    onSuccess: () => queryClient.removeQueries({ queryKey: keys.all }),
+    onSettled: () => queryClient.removeQueries(),
   });
 }

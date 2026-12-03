@@ -4,15 +4,11 @@ import type {
   AccountStatus,
   AuditAction,
   AuditEntry,
-  ChartBar,
   ContentType,
-  Metric,
-  ReasonShare,
   Report,
   ReportDetail,
   ReportStatus,
   Resolution,
-  ReviewCase,
   TeamMember,
   TeamRole,
   UserAccount,
@@ -35,20 +31,17 @@ export class AuthError extends Error {
   }
 }
 
+export class CaseTakenError extends Error {
+  constructor(public readonly assignee: string | null) {
+    super("CASE_TAKEN");
+    this.name = "CaseTakenError";
+  }
+}
+
 // resultado de resolver un reporte
 export interface ResolutionOutcome {
   // reportes cerrados en total, contando este y los pendientes del mismo contenido
   closedCount: number;
-}
-
-export interface DashboardData {
-  adminName: string;
-  // fecha de hoy ya formateada para el saludo
-  dateLabel: string;
-  metrics: Metric[];
-  weeklyReports: ChartBar[];
-  reasons: ReasonShare[];
-  reviewCases: ReviewCase[];
 }
 
 // filtros de la cola; un campo ausente significa "todos"
@@ -64,8 +57,9 @@ export interface ReportPage {
   // reportes que cumplen los filtros, no solo los de esta pagina
   total: number;
   openCount: number;
-  newReportsCount: number;
   dateLabel: string;
+  nextCursor: string | null;
+  newestAt: string | null;
 }
 
 export interface UserQuery {
@@ -83,12 +77,15 @@ export interface UserPage {
 export interface AuditQuery {
   moderator?: string;
   action?: AuditAction;
+  from?: string;
+  to?: string;
 }
 
 export interface AuditPage {
   entries: AuditEntry[];
   total: number;
   dateRangeLabel: string;
+  nextCursor: string | null;
 }
 
 export interface TeamData {
@@ -103,9 +100,8 @@ export interface ModerationService {
   getCurrentUser(): Promise<CurrentUser>;
   getSectionCounts(): Promise<Partial<Record<SectionKey, number>>>;
 
-  getDashboard(): Promise<DashboardData>;
-
-  getReports(query: ReportQuery): Promise<ReportPage>;
+  getReports(query: ReportQuery, cursor?: string | null): Promise<ReportPage>;
+  getNewReports(query: ReportQuery, since: string | null): Promise<string[]>;
   markNewReportsSeen(): Promise<void>;
   // null si el reporte no existe
   getReport(reportId: string): Promise<ReportDetail | null>;
@@ -119,9 +115,9 @@ export interface ModerationService {
   findUserIdByHandle(handle: string): Promise<string | null>;
   // las notas explican al equipo por que se restauro
   restoreAccount(userId: string, notes: string): Promise<void>;
-  restoreContent(userId: string, contentId: string): Promise<void>;
+  restoreContent(userId: string, contentId: string, notes?: string): Promise<void>;
 
-  getAuditLog(query: AuditQuery): Promise<AuditPage>;
+  getAuditLog(query: AuditQuery, cursor?: string | null): Promise<AuditPage>;
 
   getTeam(): Promise<TeamData>;
   addMember(userId: string, role: TeamRole): Promise<void>;

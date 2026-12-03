@@ -1,12 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { useAddMember, useRemoveRole } from "@/api/mutations";
-import { currentUserQuery, teamQuery, usersQuery } from "@/api/queries";
+import { teamQuery, usersQuery } from "@/api/queries";
 import { Chip } from "@/components/common/Chip";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { type Column, DataTable } from "@/components/common/DataTable";
@@ -27,18 +27,9 @@ import { type AddMemberValues, addMemberSchema } from "@/schemas/forms";
 import { parseSearch, teamSearchSchema, toSearch } from "@/schemas/search";
 import type { TeamMember, TeamRole } from "@/types/moderation";
 
-import { ErrorPage } from "./ErrorPages";
-
 const roles: TeamRole[] = ["admin", "moderator"];
 
 export default function TeamPage() {
-  const { data: currentUser } = useSuspenseQuery(currentUserQuery());
-  // gestionar el equipo es solo para admins
-  if (currentUser.role !== "admin") return <ErrorPage kind="forbidden" />;
-  return <Team />;
-}
-
-function Team() {
   const team = useQuery(teamQuery());
   const addMember = useAddMember();
   const removeRole = useRemoveRole();
@@ -96,13 +87,19 @@ function Team() {
           <Button
             variant="destructive"
             aria-label={`Remove role from ${member.handle}`}
-            disabled={member.isCurrentUser}
+            disabled={member.isCurrentUser || member.isLastAdmin}
             onClick={() => setRemoving(member)}
           >
             Remove role
           </Button>
-          {member.isCurrentUser && (
+          {member.isCurrentUser ? (
             <span className="rounded-md bg-soft px-2 py-1 text-[11px]">You can't remove your own role</span>
+          ) : (
+            member.isLastAdmin && (
+              <span className="rounded-md bg-soft px-2 py-1 text-[11px]">
+                The only admin can't be removed
+              </span>
+            )
           )}
         </div>
       ),

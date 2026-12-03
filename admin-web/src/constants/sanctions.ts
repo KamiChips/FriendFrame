@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/common/Icon";
-import type { ResolutionAction, SanctionKind, TimelineKind } from "@/types/moderation";
+import type { ContentType, ResolutionAction, SanctionKind, TimelineKind } from "@/types/moderation";
 
 // como se nombra y se ilustra cada tipo de sancion
 export const sanctionKinds: Record<
@@ -71,3 +71,8 @@ export const resolutionActions: {
 
 // duraciones de suspension ofrecidas, en dias
 export const suspensionDurations = [1, 3, 7, 14, 30];
+
+const HIDEABLE: ContentType[] = ["post", "fragment", "comment", "chat_message"];
+
+export const actionsFor = (contentType: ContentType) =>
+  resolutionActions.filter((option) => option.key !== "hide_content" || HIDEABLE.includes(contentType));

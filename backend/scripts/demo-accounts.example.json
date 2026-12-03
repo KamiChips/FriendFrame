@@ -1,0 +1,14 @@
+{
+    "moderator": {
+        "id": "<uuid de Supabase Auth>",
+        "email": "moderadora.demo@ejemplo.com"
+    },
+    "reporter": {
+        "id": "<uuid de Supabase Auth>",
+        "email": "ana.demo@ejemplo.com"
+    },
+    "author": {
+        "id": "<uuid de Supabase Auth>",
+        "email": "bruno.demo@ejemplo.com"
+    }
+}

@@ -1,10 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { data, type LoaderFunctionArgs, type RouteObject } from "react-router";
+import { data, type LoaderFunctionArgs, redirect, type RouteObject } from "react-router";
 
 import {
   auditQuery,
   currentUserQuery,
-  dashboardQuery,
+  myCasesQuery,
   reportQuery,
   reportsQuery,
   teamQuery,
@@ -13,8 +13,11 @@ import {
 } from "@/api/queries";
 import { Spinner } from "@/components/common/Feedback";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { RequireRole } from "@/components/layout/RequireRole";
 import { NotFoundPage, RootErrorPage, RouteErrorPage } from "@/pages/ErrorPages";
 import { auditSearchSchema, parseSearch, reportsSearchSchema, usersSearchSchema } from "@/schemas/search";
+import { adminMetricQuery } from "@/services/admin/admin";
+import { isNoSession, sessionEndReasonOf } from "@/services/api/client";
 
 import { toReportQuery } from "./pages/reports/report-query";
 
@@ -49,7 +52,14 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       errorElement: <RootErrorPage />,
       hydrateFallbackElement: <Spinner className="min-h-screen" />,
       loader: async () => {
-        await queryClient.ensureQueryData(currentUserQuery());
+        try {
+          await queryClient.ensureQueryData(currentUserQuery());
+        } catch (error) {
+          if (isNoSession(error)) throw redirect("/");
+          const reason = sessionEndReasonOf(error);
+          if (reason) throw redirect(`/?session=${reason}`);
+          throw error;
+        }
         return null;
       },
       children: [
@@ -60,7 +70,8 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               path: "dashboard",
               lazy: page(() => import("@/pages/DashboardPage")),
               loader: () => {
-                void queryClient.prefetchQuery(dashboardQuery());
+                void queryClient.prefetchQuery(adminMetricQuery());
+                void queryClient.prefetchQuery(myCasesQuery());
                 return null;
               },
             },
@@ -69,7 +80,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               lazy: page(() => import("@/pages/reports/ReportsPage")),
               loader: ({ request }: LoaderFunctionArgs) => {
                 const search = parseSearch(reportsSearchSchema, searchOf(request));
-                void queryClient.prefetchQuery(reportsQuery(toReportQuery(search)));
+                void queryClient.prefetchInfiniteQuery(reportsQuery(toReportQuery(search)));
                 return null;
               },
             },
@@ -95,23 +106,28 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 ensureFound(queryClient.ensureQueryData(userQuery(params.userId!))),
             },
             {
-              path: "audit",
-              lazy: page(() => import("@/pages/AuditPage")),
-              loader: async ({ request }: LoaderFunctionArgs) => {
-                if (!(await isAdmin())) return null;
-                const search = parseSearch(auditSearchSchema, searchOf(request));
-                void queryClient.prefetchQuery(teamQuery());
-                void queryClient.prefetchQuery(auditQuery(search));
-                return null;
-              },
-            },
-            {
-              path: "team",
-              lazy: page(() => import("@/pages/TeamPage")),
-              loader: async () => {
-                if (await isAdmin()) void queryClient.prefetchQuery(teamQuery());
-                return null;
-              },
+              element: <RequireRole minimum="admin" />,
+              children: [
+                {
+                  path: "audit",
+                  lazy: page(() => import("@/pages/AuditPage")),
+                  loader: async ({ request }: LoaderFunctionArgs) => {
+                    if (!(await isAdmin())) return null;
+                    const search = parseSearch(auditSearchSchema, searchOf(request));
+                    void queryClient.prefetchQuery(teamQuery());
+                    void queryClient.prefetchInfiniteQuery(auditQuery(search));
+                    return null;
+                  },
+                },
+                {
+                  path: "team",
+                  lazy: page(() => import("@/pages/TeamPage")),
+                  loader: async () => {
+                    if (await isAdmin()) void queryClient.prefetchQuery(teamQuery());
+                    return null;
+                  },
+                },
+              ],
             },
             { path: "*", element: <NotFoundPage /> },
           ],

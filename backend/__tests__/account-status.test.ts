@@ -3,6 +3,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import type { AccountStatus } from '../src/db/account-status.js';
+import type { Queryable } from '../src/db/with-user.js';
 import { checkAccountStatus } from '../src/middleware/account-status.js';
 
 const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -90,6 +91,16 @@ describe('checkAccountStatus', () => {
 
 describe('/admin con cuentas sancionadas', () => {
     const app = createApp({
+        nodeEnv: 'test',
+        db: {
+            withUser: async () => {
+                throw new Error('no se usa');
+            },
+            withSystem: (fn) =>
+                fn({
+                    query: async () => ({ rows: [] }),
+                } as unknown as Queryable),
+        },
         verifyToken: async (token) => ({ id: token.split('.')[0] ?? '' }),
         getStaffRole: async () => 'moderator',
         getAccountStatus,

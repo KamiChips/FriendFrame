@@ -8,6 +8,10 @@ export const NOTES_MAX_LENGTH = 500;
 const notes = z.string().max(NOTES_MAX_LENGTH, `Maximum ${NOTES_MAX_LENGTH} characters`);
 const requiredNotes = notes.trim().min(1, "Write the reason for the decision");
 
+export const BAN_NOTES_MIN_LENGTH = 10;
+const banNotesMessage = `Write at least ${BAN_NOTES_MIN_LENGTH} characters`;
+const banNotes = notes.trim().min(BAN_NOTES_MIN_LENGTH, banNotesMessage);
+
 export const loginSchema = z.object({
   email: z.string().trim().min(1, "Enter your email").pipe(z.email("Enter a valid email")),
   password: z.string().min(1, "Enter your password"),
@@ -27,8 +31,8 @@ export const resolutionSchema = z
     if (value.action === "suspend" && value.suspensionDays === undefined) {
       context.addIssue({ code: "custom", path: ["suspensionDays"], message: "Choose the duration" });
     }
-    if (value.action === "ban" && value.notes.trim().length === 0) {
-      context.addIssue({ code: "custom", path: ["notes"], message: "Notes are required" });
+    if (value.action === "ban" && value.notes.trim().length < BAN_NOTES_MIN_LENGTH) {
+      context.addIssue({ code: "custom", path: ["notes"], message: banNotesMessage });
     }
   });
 export type ResolutionValues = z.infer<typeof resolutionSchema>;
@@ -42,7 +46,7 @@ export const banConfirmSchema = (authorHandle: string) =>
       .refine((value) => value === authorHandle, {
         message: `Type ${authorHandle} exactly`,
       }),
-    notes: requiredNotes,
+    notes: banNotes,
   });
 export type BanConfirmValues = z.infer<ReturnType<typeof banConfirmSchema>>;
 

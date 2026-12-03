@@ -5,6 +5,7 @@ const envSchema = z.object({
         .enum(['development', 'test', 'production'])
         .default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
     DATABASE_URL: z.url(),
     BLOB_CONNECTION_STRING: z.string().min(1),
     JWT_SECRET: z.string().min(32),
