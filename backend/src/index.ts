@@ -16,6 +16,8 @@ const { setDatabase } = await import('./db/with-user.js');
 const { reportsRouter } = await import('./routes/reports.js');
 const { saveEvidence } = await import('./services/evidence.js');
 const { createEvidenceReader } = await import('./services/evidence-reader.js');
+const { createSupabaseImporter } =
+    await import('./services/supabase-import.js');
 
 const pool = createPool(env.DATABASE_URL);
 const db = setDatabase(pool);
@@ -25,6 +27,22 @@ if (!env.SUPABASE_URL) {
     // eslint-disable-next-line no-console
     console.warn('Falta SUPABASE_URL: las rutas protegidas responderán 503');
 }
+if (!env.SUPABASE_ANON_KEY) {
+    // eslint-disable-next-line no-console
+    console.warn(
+        'Falta SUPABASE_ANON_KEY: un reporte de contenido que no esté en Azure responderá 404'
+    );
+}
+
+const importTarget =
+    env.SUPABASE_URL && env.SUPABASE_ANON_KEY
+        ? createSupabaseImporter({
+              supabaseUrl: env.SUPABASE_URL,
+              anonKey: env.SUPABASE_ANON_KEY,
+              db,
+              blob,
+          })
+        : undefined;
 
 const app = createApp(
     {
@@ -48,7 +66,7 @@ const app = createApp(
         evidence: createEvidenceReader(blob),
     },
     (app, deps) => {
-        app.use(reportsRouter({ ...deps, db, saveEvidence }));
+        app.use(reportsRouter({ ...deps, db, saveEvidence, importTarget }));
     }
 );
 
