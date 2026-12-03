@@ -58,7 +58,7 @@ const COUNTS_SQL = `
         LEFT JOIN public.comments c ON r.target_type = 'comment' AND c.comment_id = r.target_id
         LEFT JOIN public.messages m ON r.target_type = 'message' AND m.message_id = r.target_id
         WHERE COALESCE(p.author_id, f.author_id, c.user_id, m.sender_id,
-                       CASE WHEN r.target_type = 'profile' THEN r.target_id END) = $1
+                       CASE WHEN r.target_type = 'profile' THEN r.target_id END, r.target_author_id) = $1
     )
     SELECT
         (SELECT count(*)::int FROM received) AS reports_received,
@@ -126,7 +126,7 @@ const SEARCH_SQL = `
             LEFT JOIN public.comments c ON r.target_type = 'comment' AND c.comment_id = r.target_id
             LEFT JOIN public.messages m ON r.target_type = 'message' AND m.message_id = r.target_id
             WHERE COALESCE(p.author_id, f.author_id, c.user_id, m.sender_id,
-                           CASE WHEN r.target_type = 'profile' THEN r.target_id END) = u.user_id
+                           CASE WHEN r.target_type = 'profile' THEN r.target_id END, r.target_author_id) = u.user_id
            ) AS reports_received
     FROM public.users u
     WHERE ($1::text IS NULL OR u.username ILIKE $1 ESCAPE '!' OR u.full_name ILIKE $1 ESCAPE '!')

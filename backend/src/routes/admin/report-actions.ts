@@ -50,7 +50,7 @@ const LOCK_REPORT_SQL = `
     LEFT JOIN public.messages m ON r.target_type = 'message' AND m.message_id = r.target_id
     LEFT JOIN public.users author ON author.user_id = COALESCE(
         p.author_id, f.author_id, c.user_id, m.sender_id,
-        CASE WHEN r.target_type = 'profile' THEN r.target_id END)
+        CASE WHEN r.target_type = 'profile' THEN r.target_id END, r.target_author_id)
     LEFT JOIN public.user_roles roles ON roles.user_id = author.user_id
     WHERE r.report_id = $1
     FOR UPDATE OF r`;

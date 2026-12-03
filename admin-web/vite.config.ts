@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 
-import { contentSecurityPolicy } from "./src/lib/csp";
+import { contentSecurityPolicy } from "./src/lib/csp.ts";
 
 function staticWebAppConfig(mode: string): Plugin {
   return {

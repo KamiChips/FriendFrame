@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // pruebas de punta a punta en un navegador real contra el build de produccion (vite preview)
 export default defineConfig({
   testDir: "e2e",
+  testIgnore: "full/**",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

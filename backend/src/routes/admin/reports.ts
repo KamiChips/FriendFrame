@@ -100,7 +100,7 @@ const PAGE_SQL = `
     LEFT JOIN public.messages m ON r.target_type = 'message' AND m.message_id = r.target_id
     LEFT JOIN public.users owner ON owner.user_id = COALESCE(
         p.author_id, f.author_id, c.user_id, m.sender_id,
-        CASE WHEN r.target_type = 'profile' THEN r.target_id END)
+        CASE WHEN r.target_type = 'profile' THEN r.target_id END, r.target_author_id)
     LEFT JOIN public.users reporter ON reporter.user_id = r.reporter_id
     LEFT JOIN public.users assignee ON assignee.user_id = r.assigned_to
     WHERE ${FILTERS}
