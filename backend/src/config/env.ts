@@ -12,6 +12,9 @@ const envSchema = z.object({
     SUPABASE_URL: z.url().optional(),
     SUPABASE_ANON_KEY: z.string().min(20).optional(),
     SUPABASE_JWT_SECRET: z.string().min(32).optional(),
+    SUPABASE_MODERATION_DATABASE_URL: z
+        .url({ protocol: /^postgres(ql)?$/ })
+        .optional(),
     CORS_ORIGINS: z
         .string()
         .min(1)

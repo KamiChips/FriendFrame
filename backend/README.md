@@ -118,6 +118,9 @@ Para apagar todo: `docker compose down` (los datos se conservan). `docker compos
 | Rutas protegidas con `503 AUTH_NOT_CONFIGURED` | Falta `SUPABASE_URL` | Agrégala al `.env` |
 | Reportar desde la app da `404` con contenido que sí existe | Falta `SUPABASE_ANON_KEY` | Agrégala al `.env` (o a la Container App con Terraform) |
 | Reportar da `503 CONTENT_SOURCE_UNAVAILABLE` | Supabase no respondió o devolvió datos o una foto que la API rechaza | Revisa el log `content import from supabase failed` |
+| El panel oculta o sanciona pero la app sigue mostrándolo | Falta `SUPABASE_MODERATION_DATABASE_URL` | Sigue la sección 6 del [runbook](../docs/runbook.md#6-conectar-el-panel-con-supabase) |
+| Una acción del panel da `503 MODERATION_SYNC_UNAVAILABLE` | Supabase rechazó la conexión o no respondió; no se aplicó en ningún lado | Revisa el log `moderation sync to supabase failed` y reintenta |
+| `Falta certs/supabase-ca.crt` al arrancar | Existe el secreto pero no el certificado | Descárgalo de Supabase (Database → SSL Configuration) a `certs/supabase-ca.crt` |
 
 ---
 
@@ -136,6 +139,7 @@ La API las valida con zod al arrancar (`src/config/env.ts`). Si falta una obliga
 | `SUPABASE_URL` | Para rutas protegidas | URL del proyecto de Supabase. La API descarga de ahí las llaves públicas para verificar tokens. No es secreta |
 | `SUPABASE_JWT_SECRET` | No | Solo para proyectos de Supabase que firman con HS256. El nuestro usa ES256 |
 | `SUPABASE_ANON_KEY` | Para reportar contenido de la app | Llave anon de Supabase (la misma `EXPO_PUBLIC_SUPABASE_KEY` de la app). Con ella la API trae de Supabase, con el token de quien reporta, el post, fragmento, comentario o perfil que todavía no está en Azure, junto con su autor y su foto. Sin ella esos reportes responden `404`. Es pública |
+| `SUPABASE_MODERATION_DATABASE_URL` | Para que lo moderado se refleje en la app | Conexión al session pooler de Supabase con el rol `moderation_sync`, que solo puede ocultar o restaurar contenido y cambiar el estado de una cuenta. Sin ella el panel modera solo en Azure. Se lee de Key Vault (`supabase-moderation-url`) si existe |
 | `TRUST_PROXY_HOPS` | No | Proxies delante de la API (`1` en producción si no se indica). El límite por IP usa la IP real del cliente |
 | `KEY_VAULT_URL` | No | Si existe, las variables marcadas con \* se leen de Key Vault al arrancar |
 | `AZURE_CLIENT_ID` | No | Identidad administrada con la que se lee Key Vault en Azure |
