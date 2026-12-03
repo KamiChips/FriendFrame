@@ -34,3 +34,14 @@ jest.mock('@/services/ratelimit/rateLimiter', () => ({
         resetAt: new Date(Date.now() + 60_000),
     }),
 }));
+
+jest.mock('expo-linking', () => ({
+    createURL: (path: string) => `frontend://${path.replace(/^\//, '')}`,
+    parse: jest.fn((url: string) => {
+        const query = url.split('?')[1] ?? '';
+        const queryParams = Object.fromEntries(new URLSearchParams(query));
+        return { queryParams };
+    }),
+    addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+    getInitialURL: jest.fn().mockResolvedValue(null),
+}));

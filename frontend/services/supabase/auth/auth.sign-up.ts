@@ -12,6 +12,7 @@ import {
 } from './auth.helpers';
 import safeLogger from '@/lib/logger/safeLogger';
 import { signupAttempts } from '@/services/ratelimit/rateLimiter';
+import { redirectTo } from '@/constants/auth';
 
 export const SIGNUP_RATE_LIMIT_MESSAGE =
     'Demasiados registros. Intenta más tarde';
@@ -57,6 +58,14 @@ export async function signUp({
                 error: 'That username is already taken.',
             };
 
+        console.log(
+            'crypto:',
+            typeof crypto,
+            typeof crypto?.getRandomValues,
+            typeof crypto?.subtle
+        );
+        console.log('redirectTo:', redirectTo);
+
         safeLogger.debug('[SIGNUP] Llamando supabase.auth.signUp');
         const { data: authData, error: authError } = await supabase.auth.signUp(
             {
@@ -67,6 +76,7 @@ export async function signUp({
                         full_name: cleanName,
                         username: cleanUsername,
                     },
+                    emailRedirectTo: redirectTo,
                 },
             }
         );
@@ -95,6 +105,9 @@ export async function signUp({
 
         return { data: profile, error: null };
     } catch (err) {
+        console.error('[SIGNUP] real error:', err, (err as Error)?.stack);
+        console.log('[SIGNUP] message:', (err as Error)?.message);
+        console.log('[SIGNUP] stack:', (err as Error)?.stack);
         return { data: null, error: parseAuthError(err) };
     }
 }

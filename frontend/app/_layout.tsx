@@ -1,9 +1,11 @@
+import 'react-native-get-random-values';
+import '../polyfills';
 import {
     DarkTheme,
     DefaultTheme,
     ThemeProvider,
 } from 'expo-router/react-navigation';
-import { Stack } from 'expo-router';
+import { Link, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Button, StyleSheet, Text, View } from 'react-native';
 import 'react-native-reanimated';
@@ -19,6 +21,8 @@ import { NotificationsBadgeProvider } from '@/context/NotificationContext';
 import { ChatBadgeProvider } from '@/context/ChatContext';
 import { initSentry, Sentry } from '@/lib/sentry/sentry';
 import { configureGoogleSignIn } from '@/lib/google/google-signin';
+import { handleAuthCallback } from '@/services/supabase/auth/auth.helpers';
+import * as Linking from 'expo-linking';
 
 // Se ejecuta antes del primer render y solo es una vez al cargar el modulo
 initSentry();
@@ -56,6 +60,46 @@ function RootLayout() {
         'LeagueSpartan-Bold': require('../assets/fonts/LeagueSpartan-Bold.ttf'),
         'Borel-regular': require('../assets/fonts/Borel-Regular.ttf'), // Verifica que el archivo .ttf se llame así
     });
+
+    useEffect(() => {
+        let isMounted = true;
+        const processedUrls = new Set<string>();
+
+        const processUrl = async (url: string) => {
+            if (!isMounted || processedUrls.has(url)) return;
+
+            processedUrls.add(url);
+
+            try {
+                await handleAuthCallback(url);
+            } catch (error) {
+                console.error('Error processing auth callback:', error);
+            }
+        };
+
+        const subscription = Linking.addEventListener('url', ({ url }) => {
+            void processUrl(url);
+        });
+
+        const initialize = async () => {
+            try {
+                const initialUrl = await Linking.getInitialURL();
+
+                if (initialUrl) {
+                    await processUrl(initialUrl);
+                }
+            } catch (error) {
+                console.error('Error getting initial URL:', error);
+            }
+        };
+
+        void initialize();
+
+        return () => {
+            isMounted = false;
+            subscription.remove();
+        };
+    }, []);
 
     useEffect(() => {
         // Simulador de carga

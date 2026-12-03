@@ -11,6 +11,8 @@ import {
     USERNAME_REGEX,
 } from './auth.types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Linking from 'expo-linking';
+import { redirectTo } from '@/constants/auth';
 
 const PENDING_VERIFICATION_KEY = 'pending_verification_email';
 
@@ -107,6 +109,9 @@ export async function resendVerificationEmail(
     const { data: resendData, error } = await supabase.auth.resend({
         type: 'signup',
         email: email,
+        options: {
+            emailRedirectTo: redirectTo,
+        },
     });
 
     if (error) throw error;
@@ -139,4 +144,22 @@ export async function getPendingVerificationEmail(): Promise<string | null> {
 
 export async function clearPendingVerificationEmail(): Promise<void> {
     await AsyncStorage.removeItem(PENDING_VERIFICATION_KEY);
+}
+
+export async function handleAuthCallback(url: string) {
+    const { queryParams } = Linking.parse(url);
+
+    const code = queryParams?.code;
+
+    if (typeof code !== 'string') {
+        return;
+    }
+
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (error) {
+        throw error;
+    }
+
+    return data.session;
 }
