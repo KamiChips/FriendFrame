@@ -34,6 +34,7 @@ export async function uploadProfilePic(
     options: UploadProfilePicOptions = {}
 ): Promise<StorageResul<UploadResult>> {
     try {
+        console.log(userId);
         assertUUID(userId, 'user ID');
 
         const quality = clampQuality(options.quality ?? 0.8);
@@ -41,11 +42,13 @@ export async function uploadProfilePic(
 
         const { status } =
             await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted')
+        if (status !== 'granted') {
+            console.log('ESTATUS NOT GRANTED:', status);
             return {
                 data: null,
                 error: 'Permission required to access gallery.',
             };
+        }
 
         const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ['images'],
@@ -54,11 +57,15 @@ export async function uploadProfilePic(
             quality: 1,
         });
 
-        if (result.canceled) return { data: null, error: null };
-        if (!result.assets?.length)
-            return { data: null, error: 'No file selected.' };
+        console.log('RESULTADO:', result);
 
-        const asset = result.assets[0];
+        if (result.canceled) return { data: null, error: null };
+
+        const asset = result.assets?.[0];
+
+        if (!asset) {
+            return { data: null, error: 'No file selected.' };
+        }
 
         // Validar el archivo original: resizeImage siempre genera un JPEG nuevo.
         const check = await validateAssetFile(asset);
@@ -69,6 +76,7 @@ export async function uploadProfilePic(
         const fileSize = await getFileSize(resizedUri);
 
         if (fileSize > limits.image_max_bytes) {
+            console.log('FILESIZE MUY LARGO:', fileSize);
             return {
                 data: null,
                 error: `The image is too large (maximum ${limits.image_max_bytes / 1024 / 1024} MB)`,
@@ -101,6 +109,7 @@ export async function uploadProfilePic(
             error: null,
         };
     } catch (err) {
+        console.log('ERROR:', err);
         return { data: null, error: parseError(err) };
     }
 }

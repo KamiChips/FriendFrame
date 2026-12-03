@@ -14,8 +14,7 @@ const supabaseKey = isTest
 export const supabase = createClient(supabaseUrl, supabaseKey, {
     auth: {
         flowType: 'pkce',
-        storage:
-            isTest ? undefined : AsyncStorage,
+        storage: isTest ? undefined : AsyncStorage,
         autoRefreshToken: !isTest,
         persistSession: !isTest,
         detectSessionInUrl: false,

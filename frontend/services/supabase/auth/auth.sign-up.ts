@@ -12,12 +12,10 @@ import {
 } from './auth.helpers';
 import safeLogger from '@/lib/logger/safeLogger';
 import { signupAttempts } from '@/services/ratelimit/rateLimiter';
-import * as Linking from 'expo-linking';
+import { redirectTo } from '@/constants/auth';
 
 export const SIGNUP_RATE_LIMIT_MESSAGE =
     'Demasiados registros. Intenta más tarde';
-
-export const redirectTo = Linking.createURL('/auth/callback');
 
 export async function signUp({
     email,
@@ -60,7 +58,12 @@ export async function signUp({
                 error: 'That username is already taken.',
             };
 
-        console.log('crypto:', typeof crypto, typeof crypto?.getRandomValues, typeof crypto?.subtle);
+        console.log(
+            'crypto:',
+            typeof crypto,
+            typeof crypto?.getRandomValues,
+            typeof crypto?.subtle
+        );
         console.log('redirectTo:', redirectTo);
 
         safeLogger.debug('[SIGNUP] Llamando supabase.auth.signUp');

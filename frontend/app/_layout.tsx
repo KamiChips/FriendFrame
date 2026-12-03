@@ -59,7 +59,6 @@ function RootLayout() {
         'Borel-regular': require('../assets/fonts/Borel-Regular.ttf'), // Verifica que el archivo .ttf se llame así
     });
 
-    
     useEffect(() => {
         let isMounted = true;
         const processedUrls = new Set<string>();
@@ -76,12 +75,9 @@ function RootLayout() {
             }
         };
 
-        const subscription = Linking.addEventListener(
-            'url',
-            ({ url }) => {
-                void processUrl(url);
-            }
-        );
+        const subscription = Linking.addEventListener('url', ({ url }) => {
+            void processUrl(url);
+        });
 
         const initialize = async () => {
             try {
@@ -102,7 +98,6 @@ function RootLayout() {
             subscription.remove();
         };
     }, []);
-
 
     useEffect(() => {
         // Simulador de carga

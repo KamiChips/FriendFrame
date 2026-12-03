@@ -21,6 +21,7 @@ import {
     updateProfilePic,
 } from '@/services/supabase/auth/auth.profile';
 import { Image } from 'expo-image';
+import { uploadProfilePic } from '@/services/supabase/storage/uploadMedia';
 
 interface EditProfileModalProps {
     visible: boolean;
@@ -90,8 +91,10 @@ export function EditProfileModal({
         if (!user || picLoading) return;
         setPicLoading(true);
 
-        const { data: newUrl, error } = await updateProfilePic(user.user_id);
+        const { data, error } = await uploadProfilePic(user.user_id);
         setPicLoading(false);
+
+        const newUrl = data?.publicUrl;
 
         if (error) {
             Alert.alert('Error', error);

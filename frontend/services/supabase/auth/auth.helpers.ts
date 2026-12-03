@@ -12,7 +12,7 @@ import {
 } from './auth.types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Linking from 'expo-linking';
-import { redirectTo } from './auth.sign-up';
+import { redirectTo } from '@/constants/auth';
 
 const PENDING_VERIFICATION_KEY = 'pending_verification_email';
 
@@ -111,7 +111,7 @@ export async function resendVerificationEmail(
         email: email,
         options: {
             emailRedirectTo: redirectTo,
-        }
+        },
     });
 
     if (error) throw error;

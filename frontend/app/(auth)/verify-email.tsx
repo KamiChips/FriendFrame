@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { View, Text, useColorScheme } from 'react-native';
@@ -21,11 +20,7 @@ export default function VerifyEmailScreen() {
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
 
-    const {
-        user,
-        refreshUser,
-        clearPendingVerification,
-    } = useAuth();
+    const { user, refreshUser, clearPendingVerification } = useAuth();
 
     const email = user?.email ?? emailParam;
     const hasSession = !!user;
@@ -65,10 +60,7 @@ export default function VerifyEmailScreen() {
                 countdown(error.retryAfterSeconds);
             }
 
-            console.error(
-                'Error while sending email verification',
-                msg
-            );
+            console.error('Error while sending email verification', msg);
         }
     };
 
@@ -76,10 +68,7 @@ export default function VerifyEmailScreen() {
         try {
             await refreshUser();
         } catch (error) {
-            console.error(
-                'Error al checar la verificación de correo.',
-                error
-            );
+            console.error('Error al checar la verificación de correo.', error);
         }
     }, [refreshUser]);
 
@@ -88,10 +77,7 @@ export default function VerifyEmailScreen() {
             await clearPendingVerification();
             router.replace('/(auth)/login');
         } catch (error) {
-            console.error(
-                'Error limpiando la verificación pendiente:',
-                error
-            );
+            console.error('Error limpiando la verificación pendiente:', error);
         }
     };
 
@@ -108,10 +94,7 @@ export default function VerifyEmailScreen() {
 
         checkEmailVerificationStatus();
 
-        const interval = setInterval(
-            checkEmailVerificationStatus,
-            5000
-        );
+        const interval = setInterval(checkEmailVerificationStatus, 5000);
 
         return () => clearInterval(interval);
     }, [hasSession, checkEmailVerificationStatus]);
