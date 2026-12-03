@@ -18,11 +18,14 @@ az account set --subscription "<ID de la suscripción>"
 | Key Vault              | `kv-friendframe-dev0507y`                                                 |
 | Storage                | `az storage account list -g rg-friendframe-dev --query "[0].name" -o tsv` |
 
-Varias secciones necesitan reiniciar la API para que lea de nuevo Key Vault. Siempre es el mismo comando:
+Varias secciones necesitan reiniciar la API para que lea de nuevo Key Vault. Siempre son los mismos comandos (el entorno es Express y no admite `revision restart`; `az rest` evita depender de la extensión de `containerapp`):
 
 ```powershell
-$rev = az containerapp show -g rg-friendframe-dev -n ca-friendframe-dev-api --query properties.latestRevisionName -o tsv
-az containerapp revision restart -g rg-friendframe-dev -n ca-friendframe-dev-api --revision $rev
+$id = az containerapp show -g rg-friendframe-dev -n ca-friendframe-dev-api --query id -o tsv
+az rest --method post --url "https://management.azure.com$id/stop?api-version=2024-03-01"
+az containerapp show --ids $id --query properties.runningStatus -o tsv   # repetir hasta Stopped
+az rest --method post --url "https://management.azure.com$id/start?api-version=2024-03-01"
+az containerapp show --ids $id --query properties.runningStatus -o tsv   # repetir hasta Running
 ```
 
 > **Reglas.** Nunca pegues un secreto en el chat, en un issue, en un PR ni en este documento. Cuando un comando lee un secreto, guárdalo en una variable de PowerShell y no lo imprimas. Avisa al equipo antes de cualquier paso que reinicie la API o cambie la base.
