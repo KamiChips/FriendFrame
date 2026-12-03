@@ -75,10 +75,10 @@ variable "supabase_url" {
 
 variable "supabase_anon_key" {
   type        = string
-  default     = "qhrdaltkmfhrphopymaf"
+  default     = "sb_publishable_owhFS4fOTCuvKc6h0aKSGg_Ga1QB-kj"
   description = "Clave anónima para acceder al proyecto Supabase"
   validation {
-    condition     = length(var.supabase_anon_key) >= 20
+    condition     = startswith(var.supabase_anon_key, "sb_publishable_") || startswith(var.supabase_anon_key, "eyJ")
     error_message = "supabase_anon_key debe tener al menos 20 caracteres"
   }
 }
