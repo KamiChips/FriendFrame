@@ -21,6 +21,7 @@ infra/
 | **Blob**                           | Storage Account + contenedores `media` y `moderation-evidence` | `storage.tf`        | ✅ Sí                                   |
 | **Secretos**                       | Key Vault (RBAC)                                               | `key_vault.tf`      | ✅ Sí                                   |
 | **Costos**                         | Budget mensual con alertas por correo                          | `budget.tf`         | ✅ Sí                                   |
+| **Monitoreo**                      | Application Insights + alertas de `/health` y de 5xx por correo | `monitoring.tf`     | ✅ Con la API                           |
 
 Todo vive en el resource group **`rg-friendframe-dev`** (región `centralus`).
 
@@ -165,6 +166,7 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `static_web_app.tf`   | El hosting del panel                                                                    |
 | `key_vault.tf`        | Key Vault y sus secretos                                                                |
 | `budget.tf`           | Presupuesto y alertas                                                                   |
+| `monitoring.tf`       | Application Insights, prueba de `/health` y alertas por correo (caída y 5xx)          |
 | `outputs.tf`          | Valores útiles: URLs, host de la base de datos                                          |
 | `.terraform.lock.hcl` | Versiones exactas de los providers. **Sí se sube a Git**                                |
 
@@ -180,7 +182,8 @@ rama nueva → editar .tf → fmt → validate → plan local → PR → plan de
 | `api_image`       | `ghcr.io/kamichips/friendframe-api:latest` | Imagen de la API que despliega la Container App                    |
 | `allowed_ips`     | `{}`                                       | IPs del equipo que pueden entrar a Postgres (`nombre = "IP"`)      |
 | `amount`          | `40`                                       | Presupuesto **mensual** en USD                                     |
-| `contact_emails`  | `{}`                                       | Correos que reciben las alertas del budget                         |
+| `contact_emails`  | `{}`                                       | Correos que reciben las alertas del budget y del monitoreo         |
+| `supabase_url`    | URL del proyecto de Supabase               | La API verifica con sus llaves públicas los tokens de la app       |
 
 ---
 
@@ -248,6 +251,8 @@ az keyvault secret show --vault-name "<nombre del key vault>" --name "db-admin-p
 - Los archivos `*.tfplan` (`terraform plan -out`) también contienen secretos: están en `.gitignore`, no los compartas.
 
 ### Rotar un secreto
+
+El paso a paso de cada secreto (incluido `app_user`, que también hay que cambiar en Postgres) está en el [runbook](../docs/runbook.md#3-rotar-secretos).
 
 - **Generado por Terraform** (`jwt`, contraseñas): `terraform apply -var-file="devs.tfvars" -replace="random_password.jwt"`. El CI no acepta `-replace`, así que se corre desde una laptop **avisando al equipo**. Key Vault guarda una versión nueva; la app la toma al reiniciarse porque usa `versionless_id`.
 - **Llave del Storage**: `az storage account keys renew --account-name <cuenta> --resource-group rg-friendframe-dev --key primary`. El siguiente `plan` detecta el cambio y actualiza el secreto. Avísenlo en la descripción del PR.
@@ -317,6 +322,7 @@ La parte de Key Vault solo funciona **después** de que el CI creó el Key Vault
 | Error                                                          | Causa                                                                               | Solución                                                                                                                                                         |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Error acquiring the state lock`                               | Alguien (o el CI) está corriendo Terraform                                          | Espera. Si el lock se quedó atorado, revisa el `Who:` del mensaje y habla con esa persona antes de `terraform force-unlock`                                      |
+| `MissingSubscriptionRegistration`                              | La suscripción no tiene registrado el resource provider (`Microsoft.App`, `Microsoft.KeyVault`, `Microsoft.Insights`...) | `az provider register --namespace <namespace>`, espera a que `az provider show --namespace <namespace> --query registrationState -o tsv` diga `Registered` y repite el apply |
 | `403` / `AuthorizationFailed` en el state o en Key Vault       | Te falta un rol de **data plane** (Contributor no alcanza)                          | Pide al Owner que te agregue al bootstrap                                                                                                                        |
 | `tenant ID was not specified` / `AzureCli Authorizer` en el CI | Una Variable de GitHub está vacía o mal nombrada                                    | Revisa el bloque `env:` del paso en el log                                                                                                                       |
 | `AADSTS700213`                                                 | El workflow corrió desde una rama en la que Azure no confía                         | Solo `main` y PRs están permitidos                                                                                                                               |

@@ -8,12 +8,60 @@ El proyecto se está extendiendo con un **panel de moderación** (frontend web +
 
 ## Estado del proyecto
 
-| Parte                       | Carpeta      | Estado                                                                                  |
-| --------------------------- | ------------ | --------------------------------------------------------------------------------------- |
-| App móvil                   | `frontend/`  | ✅ En desarrollo activo (sobre Supabase)                                                |
-| Infraestructura en Azure    | `infra/`     | ✅ Lista: frontend, backend, base de datos, blob y Key Vault en Terraform               |
-| API del panel de moderación | `backend/`   | 🚧 Por iniciar                                                                          |
-| Panel de moderación (web)   | `admin-web/` | 🚧 En desarrollo: Vite + React + TS con datos simulados ([README](admin-web/README.md)) |
+| Parte                       | Carpeta      | Estado                                                                             | Guía                                    |
+| --------------------------- | ------------ | ---------------------------------------------------------------------------------- | --------------------------------------- |
+| App móvil                   | `frontend/`  | ✅ En desarrollo activo (sobre Supabase; reportes y sanciones con la API de Azure) | [Abajo](#levantar-la-app-móvil)         |
+| API del panel de moderación | `backend/`   | ✅ Desplegada en Azure Container Apps                                              | [backend/README](backend/README.md)     |
+| Panel de moderación (web)   | `admin-web/` | ✅ Desplegado en Azure Static Web Apps                                             | [admin-web/README](admin-web/README.md) |
+| Infraestructura en Azure    | `infra/`     | ✅ Terraform: panel, API, Postgres, Blob, Key Vault, presupuesto y alertas         | [infra/README](infra/README.md)         |
+
+Documentación de operación:
+
+- **[docs/runbook.md](docs/runbook.md)**: primer admin, alertas, rotación de secretos, restaurar un backup y qué hacer si se filtra una llave.
+- **[backend/openapi.yaml](backend/openapi.yaml)**: contrato de la API (todas las rutas de reportes y `/admin`).
+
+---
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph usuarios[Usuarios]
+        app[App móvil<br/>Expo]
+        mod[Moderador<br/>navegador]
+    end
+
+    subgraph supabase[Supabase]
+        auth[Auth<br/>emite los tokens]
+        sbdb[(Postgres y Storage<br/>datos de la app)]
+    end
+
+    subgraph azure[Azure · rg-friendframe-dev]
+        swa[Static Web App<br/>panel admin-web]
+        api[Container App<br/>API backend]
+        kv[Key Vault<br/>secretos]
+        pg[(PostgreSQL 17<br/>reportes, sanciones,<br/>bitácora, notificaciones)]
+        blob[(Blob Storage<br/>media · evidencia inmutable)]
+        mon[Application Insights<br/>y alertas por correo]
+    end
+
+    app -- inicia sesión --> auth
+    app -- datos de la app --> sbdb
+    app -- "reportes, /me/status (Bearer)" --> api
+    mod -- descarga el panel --> swa
+    mod -- inicia sesión --> auth
+    mod -- "/admin/* (Bearer)" --> api
+    api -- verifica tokens con JWKS --> auth
+    api -- "lee secretos al arrancar (identidad administrada)" --> kv
+    api -- "SQL con RLS (app_user)" --> pg
+    api -- "guarda evidencia, firma enlaces SAS de 15 min" --> blob
+    mon -- "prueba /health cada 5 min y cuenta 5xx" --> api
+```
+
+- **Sesión.** La app y el panel inician sesión en Supabase Auth. La API no guarda contraseñas: verifica la firma del token con las llaves públicas del proyecto y usa su `sub` como id del usuario.
+- **Permisos.** Cada petición pasa por autenticación, estado de la cuenta (suspendida o baneada) y rol (`moderator` o `admin`). En Postgres, las consultas de usuario corren con RLS como `authenticated`, y las de moderación como `app_system`. Toda acción de moderación queda en `moderation_actions`, que no se puede editar ni borrar.
+- **Evidencia.** Al reportar, la API copia el contenido al contenedor privado `moderation-evidence`, con política de inmutabilidad de 7 días. Si el autor borra el post, el moderador sigue viendo la evidencia mediante un enlace SAS de solo lectura que vence en 15 minutos.
+- **Secretos.** Viven en Key Vault y los genera Terraform. GitHub Actions entra a Azure con OIDC, sin contraseñas guardadas.
 
 ---
 
@@ -66,6 +114,9 @@ Todo se define con **Terraform** y se despliega desde **GitHub Actions**. Ver [i
 FriendFrame/
 ├── .github/workflows/
 │   ├── ci.yml              # Lint, typecheck, pruebas y Prettier de la app móvil
+│   ├── backend.yml         # API: pruebas, imagen, migraciones y despliegue
+│   ├── admin-web.yml       # Panel: pruebas, build con CSP y despliegue
+│   ├── e2e.yml             # Flujo completo: reporte → evidencia → suspensión → bitácora
 │   └── infra.yml           # Terraform: plan en PRs, apply al hacer merge a main
 ├── frontend/               # App móvil (Expo / React Native)
 │   ├── app/                # Pantallas y rutas (Expo Router)
@@ -85,8 +136,11 @@ FriendFrame/
 │   ├── Dockerfile          # Imagen para pruebas y build web (nginx)
 │   ├── eas.json            # Perfiles de build: development, staging y production
 │   └── .env.example        # Variables que necesita la app (sin valores)
-├── backend/                # API del panel de moderación (por iniciar)
+├── backend/                # API del panel de moderación (Express + Postgres + Blob)
+│   ├── openapi.yaml        # Contrato de la API
+│   └── migrations/         # Migraciones SQL de la base de Azure
 ├── admin-web/              # Panel de moderación web (Vite + React + TS)
+├── docs/                   # Runbook, revisión de seguridad y backlog
 ├── infra/
 │   ├── bootstrap/          # Script inicial de Azure (solo Owner)
 │   ├── terraform/          # Recursos de Azure

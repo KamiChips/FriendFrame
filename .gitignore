@@ -30,7 +30,8 @@ blob-report/
 
 .expo/
 
-/docs/
+/docs/*
+!/docs/runbook.md
 
 .migration/
 

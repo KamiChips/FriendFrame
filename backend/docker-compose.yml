@@ -1,0 +1,22 @@
+name: friendframe-local
+
+services:
+    postgres:
+        image: postgres:17
+        environment:
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: friendframe
+        ports: ['5434:5432']
+        volumes: [pgdata:/var/lib/postgresql/data]
+        healthcheck:
+            test: ['CMD', 'pg_isready', '-U', 'postgres']
+            interval: 5s
+            retries: 10
+
+    azurite:
+        image: mcr.microsoft.com/azure-storage/azurite
+        command: azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+        ports: ['10000:10000']
+
+volumes:
+    pgdata:

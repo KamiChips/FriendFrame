@@ -53,17 +53,11 @@ jobs:
         working-directory: backend
         env:
           MIGRATION_DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
+          BLOB_CONNECTION_STRING: ${{ env.E2E_BLOB_CONNECTION_STRING }}
         run: |
           npm ci
           npm run migrate:up
-          node --input-type=module -e "
-            import { BlobServiceClient } from '@azure/storage-blob';
-            const blob = BlobServiceClient.fromConnectionString(process.env.E2E_BLOB_CONNECTION_STRING);
-            for (const name of ['moderation-evidence', 'media']) await blob.getContainerClient(name).createIfNotExists();
-            const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
-            await blob.getContainerClient('media').getBlockBlobClient('posts/e2e.png')
-              .uploadData(png, { blobHTTPHeaders: { blobContentType: 'image/png' } });
-          "
+          npm run blob:init
 
       - name: Panel
         working-directory: admin-web
