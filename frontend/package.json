@@ -82,7 +82,7 @@
         "eslint-config-expo": "~58.0.4",
         "jest": "^30.5.2",
         "jest-environment-jsdom": "^30.5.2",
-        "node-fetch": "^2.7.0",
+        "node-fetch": "^3.3.2",
         "prettier": "^3.9.9",
         "react-test-renderer": "19.2.3",
         "supabase": "^2.105.0",
