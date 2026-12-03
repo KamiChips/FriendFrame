@@ -85,6 +85,11 @@ resource "azurerm_container_app" "api" {
         name  = "AZURE_CLIENT_ID" # cual identidad usar para leer Key Vault
         value = data.azurerm_user_assigned_identity.api.client_id
       }
+
+      env {
+        name  = "SUPABASE_ANON_KEY"
+        value = var.supabase_anon_key
+      }
     }
   }
 

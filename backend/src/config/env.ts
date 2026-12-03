@@ -10,6 +10,7 @@ const envSchema = z.object({
     BLOB_CONNECTION_STRING: z.string().min(1),
     JWT_SECRET: z.string().min(32),
     SUPABASE_URL: z.url().optional(),
+    SUPABASE_ANON_KEY: z.string().min(20).optional(),
     SUPABASE_JWT_SECRET: z.string().min(32).optional(),
     CORS_ORIGINS: z
         .string()

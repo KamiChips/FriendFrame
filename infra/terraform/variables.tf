@@ -72,3 +72,13 @@ variable "supabase_url" {
     error_message = "supabase_url debe empezar con https://"
   }
 }
+
+variable "supabase_anon_key" {
+  type        = string
+  default     = "sb_publishable_owhFS4fOTCuvKc6h0aKSGg_Ga1QB-kj"
+  description = "Clave anónima para acceder al proyecto Supabase"
+  validation {
+    condition     = startswith(var.supabase_anon_key, "sb_publishable_") || startswith(var.supabase_anon_key, "eyJ")
+    error_message = "supabase_anon_key debe tener al menos 20 caracteres"
+  }
+}

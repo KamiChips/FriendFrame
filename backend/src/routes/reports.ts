@@ -9,6 +9,7 @@ import {
 import { reportRateLimit } from '../middleware/report-limit.js';
 import { Report } from '../schemas/report-schema.js';
 import type { EvidenceTarget } from '../services/evidence.js';
+import type { ImportReportTarget } from '../services/supabase-import.js';
 
 export interface ReportsRouterDeps {
     authenticate: RequestHandler;
@@ -19,6 +20,7 @@ export interface ReportsRouterDeps {
         reportId: string,
         target: EvidenceTarget
     ) => Promise<string>;
+    importTarget?: ImportReportTarget;
 }
 
 const myReportsQuery = z.strictObject({
@@ -37,11 +39,15 @@ interface MyReportRow {
 const isUniqueViolation = (e: unknown) =>
     (e as { code?: string })?.code === '23505';
 
+const bearerToken = (header: string | undefined) =>
+    header?.replace(/^Bearer\s+/i, '').trim() ?? '';
+
 export function reportsRouter({
     authenticate,
     checkAccountStatus,
     db,
     saveEvidence,
+    importTarget,
 }: ReportsRouterDeps): Router {
     const router = Router();
 
@@ -63,6 +69,26 @@ export function reportsRouter({
             const reporterId = req.user!.id;
             const { target_id, target_type, reason, details } = parsed.data;
             const contentType = target_type as REPORT_TARGETS;
+
+            if (importTarget) {
+                try {
+                    await importTarget({
+                        token: bearerToken(req.headers.authorization),
+                        reporterId,
+                        contentType,
+                        targetId: target_id,
+                    });
+                } catch (error) {
+                    req.log.error(
+                        { err: error, targetType: target_type },
+                        'content import from supabase failed'
+                    );
+                    res.status(503).json({
+                        error: 'CONTENT_SOURCE_UNAVAILABLE',
+                    });
+                    return;
+                }
+            }
 
             let created: { report_id: string; status: string };
             try {

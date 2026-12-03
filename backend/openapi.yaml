@@ -85,6 +85,11 @@ paths:
                 Valida que el contenido exista y sea visible para quien reporta, crea el reporte y guarda
                 una copia de la evidencia en el contenedor privado `moderation-evidence`. Si la evidencia no
                 se puede guardar, el reporte se borra y responde `503`.
+
+                Si el contenido todavía no está en Azure (la app lo publicó en Supabase), la API lo trae
+                de Supabase con el mismo token de quien reporta, junto con su autor y su foto, antes de
+                validarlo. Supabase aplica sus reglas de visibilidad, así que solo se importa lo que esa
+                persona puede ver. Los mensajes de chat no se importan.
             requestBody:
                 required: true
                 content:
@@ -142,7 +147,7 @@ paths:
                                             description: Segundos para poder reportar de nuevo.,
                                         }
                 '503':
-                    description: '`EVIDENCE_STORAGE_UNAVAILABLE`, `AUTH_NOT_CONFIGURED` o `ACCOUNT_STATUS_UNAVAILABLE`.'
+                    description: '`CONTENT_SOURCE_UNAVAILABLE` (no se pudo traer el contenido de Supabase), `EVIDENCE_STORAGE_UNAVAILABLE`, `AUTH_NOT_CONFIGURED` o `ACCOUNT_STATUS_UNAVAILABLE`.'
                     content:
                         application/json:
                             schema: { $ref: '#/components/schemas/Error' }
