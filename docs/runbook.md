@@ -33,8 +33,12 @@ az containerapp revision restart -g rg-friendframe-dev -n ca-friendframe-dev-api
 
 El panel no tiene ninguna ruta HTTP para crear admins. El primero se asigna con un script que usa la conexión de `ffadmin`; después, ese admin da roles desde la pantalla **Team** del panel.
 
-1. La persona debe existir en `public.users` de **Azure** con el mismo id que su cuenta de Supabase Auth. Las cuentas que existían cuando se migró la base desde Supabase ya están; una cuenta creada en la app después no llega sola, porque la app todavía escribe en Supabase. Para esas, copia su _UID_ de Supabase → Authentication → Users y pásalo con `-UserId` y `-Username`: el script la registra en Azure antes de asignar el rol.
-2. Abre el firewall de Postgres para tu IP, asigna el rol y vuelve a cerrar:
+<<<<<<< HEAD
+
+1. # La persona debe existir en `public.users` de **Azure** con el mismo id que su cuenta de Supabase Auth. Las cuentas que existían cuando se migró la base desde Supabase ya están; una cuenta creada en la app después no llega sola, porque la app todavía escribe en Supabase. Para esas, copia su _UID_ de Supabase → Authentication → Users y pásalo con `-UserId` y `-Username`: el script la registra en Azure antes de asignar el rol.
+1. La persona debe existir en `public.users` de **Azure** con el mismo id que su cuenta de Supabase Auth. Las cuentas que existían cuando se migró la base desde Supabase ya están; una cuenta creada en la app después no llega sola, porque la app todavía escribe en Supabase.
+   > > > > > > > 7843ff16dfa2eb2b463d9a06968e2df8b83083d2
+1. Abre el firewall de Postgres para tu IP, asigna el rol y vuelve a cerrar:
 
    ```powershell
    cd backend
@@ -45,7 +49,7 @@ El panel no tiene ninguna ruta HTTP para crear admins. El primero se asigna con 
    ./scripts/db-access.ps1 close
    ```
 
-3. La persona entra al panel con su cuenta. Un admin ve **Audit log** y **Team** en el menú; un moderador no.
+1. La persona entra al panel con su cuenta. Un admin ve **Audit log** y **Team** en el menú; un moderador no.
 
 | Si el script dice                        | Significa                                                                      |
 | ---------------------------------------- | ------------------------------------------------------------------------------ |
