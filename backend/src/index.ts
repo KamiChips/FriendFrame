@@ -18,6 +18,8 @@ const { saveEvidence } = await import('./services/evidence.js');
 const { createEvidenceReader } = await import('./services/evidence-reader.js');
 const { createSupabaseImporter } =
     await import('./services/supabase-import.js');
+const { createModerationPool, createModerationSync } =
+    await import('./services/moderation-sync.js');
 
 const pool = createPool(env.DATABASE_URL);
 const db = setDatabase(pool);
@@ -44,6 +46,20 @@ const importTarget =
           })
         : undefined;
 
+if (!env.SUPABASE_MODERATION_DATABASE_URL) {
+    // eslint-disable-next-line no-console
+    console.warn(
+        'Falta SUPABASE_MODERATION_DATABASE_URL: lo que el panel oculte o sancione no llegará a la app'
+    );
+}
+
+const moderationPool = env.SUPABASE_MODERATION_DATABASE_URL
+    ? createModerationPool(
+          env.SUPABASE_MODERATION_DATABASE_URL,
+          new URL('../certs/supabase-ca.crt', import.meta.url)
+      )
+    : undefined;
+
 const app = createApp(
     {
         nodeEnv: env.NODE_ENV,
@@ -64,6 +80,9 @@ const app = createApp(
         getAccountStatus: createAccountStatusLookup(db),
         db,
         evidence: createEvidenceReader(blob),
+        syncModeration: moderationPool
+            ? createModerationSync(moderationPool)
+            : undefined,
     },
     (app, deps) => {
         app.use(reportsRouter({ ...deps, db, saveEvidence, importTarget }));
@@ -79,6 +98,8 @@ const server = app.listen(env.PORT, () => {
 // cerrar el servidor y el pool limpio para no dejar conexiones colgadas en Postgres.
 process.on('SIGTERM', () => {
     server.close(() => {
-        void pool.end().finally(() => process.exit(0));
+        void Promise.allSettled([pool.end(), moderationPool?.end()]).finally(
+            () => process.exit(0)
+        );
     });
 });

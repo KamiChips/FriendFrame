@@ -8,6 +8,7 @@ import type { GetAccountStatus } from './db/account-status.js';
 import type { GetStaffRole } from './db/staff-roles.js';
 import type { Database } from './db/with-user.js';
 import type { EvidenceReader } from './services/evidence-reader.js';
+import type { SyncModeration } from './services/moderation-sync.js';
 import { checkAccountStatus } from './middleware/account-status.js';
 import { authenticate, type VerifyToken } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -29,6 +30,7 @@ export interface AppConfig {
     getAccountStatus?: GetAccountStatus;
     db?: Database;
     evidence?: EvidenceReader;
+    syncModeration?: SyncModeration;
 }
 
 export interface RouteDeps {
@@ -136,6 +138,7 @@ export function createApp(
             ...deps,
             db: config.db ?? noDatabase,
             evidence: config.evidence,
+            syncModeration: config.syncModeration,
         })
     );
 

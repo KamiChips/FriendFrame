@@ -33,11 +33,7 @@ az containerapp revision restart -g rg-friendframe-dev -n ca-friendframe-dev-api
 
 El panel no tiene ninguna ruta HTTP para crear admins. El primero se asigna con un script que usa la conexión de `ffadmin`; después, ese admin da roles desde la pantalla **Team** del panel.
 
-<<<<<<< HEAD
-
-1. # La persona debe existir en `public.users` de **Azure** con el mismo id que su cuenta de Supabase Auth. Las cuentas que existían cuando se migró la base desde Supabase ya están; una cuenta creada en la app después no llega sola, porque la app todavía escribe en Supabase. Para esas, copia su _UID_ de Supabase → Authentication → Users y pásalo con `-UserId` y `-Username`: el script la registra en Azure antes de asignar el rol.
-1. La persona debe existir en `public.users` de **Azure** con el mismo id que su cuenta de Supabase Auth. Las cuentas que existían cuando se migró la base desde Supabase ya están; una cuenta creada en la app después no llega sola, porque la app todavía escribe en Supabase.
-   > > > > > > > 7843ff16dfa2eb2b463d9a06968e2df8b83083d2
+1. La persona debe existir en `public.users` de **Azure** con el mismo id que su cuenta de Supabase Auth. Las cuentas que existían cuando se migró la base desde Supabase ya están; una cuenta creada en la app después no llega sola, porque la app todavía escribe en Supabase. Para esas, copia su _UID_ de Supabase → Authentication → Users y pásalo con `-UserId` y `-Username`: el script la registra en Azure antes de asignar el rol.
 1. Abre el firewall de Postgres para tu IP, asigna el rol y vuelve a cerrar:
 
    ```powershell
@@ -109,12 +105,13 @@ Las dos alertas llegan por correo a las direcciones de `contact_emails` (`infra/
 
 Rota un secreto cuando alguien deja el equipo, cuando sospechas que se filtró (ver [sección 5](#5-si-se-filtra-una-llave)) o como práctica cada semestre.
 
-| Secreto (Key Vault)      | Qué protege                    | Quién lo usa                           | Cómo se rota                                      |
-| ------------------------ | ------------------------------ | -------------------------------------- | ------------------------------------------------- |
-| `database-url`           | Usuario `app_user` de Postgres | La API                                 | [Contraseña de app_user](#contraseña-de-app_user) |
-| `db-admin-password`      | Usuario `ffadmin` de Postgres  | Migraciones, `seed-admin`, el equipo   | [Contraseña de ffadmin](#contraseña-de-ffadmin)   |
-| `blob-connection-string` | Storage (evidencia y media)    | La API                                 | [Llave del Storage](#llave-del-storage)           |
-| `jwt-secret`             | Reservado para la API          | La API (hoy ninguna ruta firma con él) | [jwt-secret](#jwt-secret)                         |
+| Secreto (Key Vault)       | Qué protege                       | Quién lo usa                           | Cómo se rota                                                     |
+| ------------------------- | --------------------------------- | -------------------------------------- | ---------------------------------------------------------------- |
+| `database-url`            | Usuario `app_user` de Postgres    | La API                                 | [Contraseña de app_user](#contraseña-de-app_user)                |
+| `db-admin-password`       | Usuario `ffadmin` de Postgres     | Migraciones, `seed-admin`, el equipo   | [Contraseña de ffadmin](#contraseña-de-ffadmin)                  |
+| `blob-connection-string`  | Storage (evidencia y media)       | La API                                 | [Llave del Storage](#llave-del-storage)                          |
+| `jwt-secret`              | Reservado para la API             | La API (hoy ninguna ruta firma con él) | [jwt-secret](#jwt-secret)                                        |
+| `supabase-moderation-url` | Rol `moderation_sync` de Supabase | La API (ocultar y sancionar en la app) | Pasos 2 a 4 de la [sección 6](#6-conectar-el-panel-con-supabase) |
 
 Las rotaciones que generan una contraseña nueva usan `terraform apply -replace`. El CI no acepta `-replace`, así que se corren desde una laptop, en `infra/terraform`, con tu `devs.tfvars`. Antes de aplicar, lee el plan: solo deben cambiar el `random_password` y lo que depende de él.
 
@@ -267,6 +264,7 @@ Una llave filtrada es la que apareció en un commit, un PR, un issue, un chat, u
    | Llave                            | Dónde mirar                                                                                                              |
    | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
    | Postgres (`app_user`, `ffadmin`) | `moderation_actions` y los cambios recientes en `users` (`account_status`), `user_roles` y `reports`                     |
+   | `supabase-moderation-url`        | En Supabase, `hidden_at` y `account_status` que no coincidan con `moderation_actions` de Azure                           |
    | Storage                          | En el portal: Storage → Containers → `media` y `moderation-evidence`, ordenados por fecha. Busca blobs que no reconozcas |
    | Cualquier recurso de Azure       | Registro de actividad: `az monitor activity-log list -g rg-friendframe-dev --offset 7d -o table`                         |
    | Supabase                         | Supabase → Logs → Auth y API                                                                                             |
@@ -281,3 +279,46 @@ gitleaks git . -v
 ```
 
 Lo que **no** es un secreto y puede estar en el código: la URL y la anon key de Supabase, las URLs de la API y del panel, los nombres de los recursos de Azure y los valores de `backend/.env.docker.example`, que solo funcionan en Docker local.
+
+---
+
+## 6. Conectar el panel con Supabase
+
+La app lee de Supabase y el panel modera en Azure. Para que lo que el panel oculta, suspende o banea desaparezca también en la app, la API llama dos funciones de Supabase (`moderation.set_content_hidden` y `moderation.set_account_status`) con el rol `moderation_sync`, que no puede hacer nada más: no lee tablas ni entra por la API de Supabase.
+
+Si Supabase no responde, la acción del panel falla con `503 MODERATION_SYNC_UNAVAILABLE` y no se aplica en ninguno de los dos lados, así que se puede reintentar sin dejar datos a medias.
+
+Se hace una sola vez, en este orden:
+
+1. **Aplica la migración en Supabase.** Desde `frontend/`, con el proyecto enlazado:
+
+   ```powershell
+   npx supabase db push
+   ```
+
+   Si no usas la CLI, pega `frontend/supabase/migrations/20261203120000_moderation_sync.sql` en Supabase → SQL Editor, córrelo y después márcalo como aplicado con `npx supabase migration repair --status applied 20261203120000`.
+
+2. **Genera la contraseña** en tu laptop. No la escribas en ningún archivo:
+
+   ```powershell
+   $pw = [System.Security.Cryptography.RandomNumberGenerator]::GetHexString(48)
+   Set-Clipboard "ALTER ROLE moderation_sync WITH LOGIN PASSWORD '$pw';"
+   ```
+
+3. **Activa el rol.** En Supabase → SQL Editor, pega lo que quedó en el portapapeles y córrelo. No guardes la consulta como snippet. Después limpia el portapapeles con `Set-Clipboard " "`.
+
+4. **Guarda la conexión en Key Vault.** En Supabase → Connect → _Session pooler_ copia el host (`aws-…pooler.supabase.com`). El usuario es `moderation_sync.<ref del proyecto>`:
+
+   ```powershell
+   $url = "postgresql://moderation_sync.<ref>:$pw@<host del session pooler>:5432/postgres"
+   az keyvault secret set --vault-name kv-friendframe-dev0507y -n supabase-moderation-url --value $url --output none
+   Remove-Variable pw, url
+   ```
+
+5. **Verifica el certificado.** La API valida a Supabase con `backend/certs/supabase-ca.crt` (Supabase → Project Settings → Database → SSL Configuration → _Download certificate_). Es público y va en el repositorio. Si falta, la API no arranca en cuanto exista el secreto.
+
+6. **Reinicia la API** (comando al inicio de este documento). En el log debe dejar de salir `Falta SUPABASE_MODERATION_DATABASE_URL`.
+
+7. **Pruébalo** con cuentas demo: reporta un post desde la app, ocúltalo desde el panel y recarga el feed de la app. Restáuralo desde el panel y debe volver.
+
+Para rotar la contraseña repite los pasos 2 a 4 y reinicia la API.

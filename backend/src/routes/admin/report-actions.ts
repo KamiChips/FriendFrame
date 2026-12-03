@@ -8,6 +8,12 @@ import {
     notifyAuthor,
     notifyReporters,
 } from '../../services/moderation-notifications.js';
+import {
+    ModerationSyncError,
+    skipModerationSync,
+    type SyncedContent,
+    type SyncModeration,
+} from '../../services/moderation-sync.js';
 
 const reportIdSchema = z.uuid();
 const notes = z.string().trim().max(1000);
@@ -55,16 +61,25 @@ const LOCK_REPORT_SQL = `
     WHERE r.report_id = $1
     FOR UPDATE OF r`;
 
-const HIDE_SQL: Partial<Record<REPORT_TARGETS, string>> = {
-    [REPORT_TARGETS.post]:
-        'UPDATE public.posts SET hidden_at = now() WHERE post_id = $1 AND hidden_at IS NULL',
-    [REPORT_TARGETS.fragment]:
-        'UPDATE public.fragments SET hidden_at = now() WHERE fragment_id = $1 AND hidden_at IS NULL',
-    [REPORT_TARGETS.comment]:
-        'UPDATE public.comments SET hidden_at = now() WHERE comment_id = $1 AND hidden_at IS NULL',
-    [REPORT_TARGETS.message]:
-        'UPDATE public.messages SET hidden_at = now() WHERE message_id = $1 AND hidden_at IS NULL',
+const CONTENT_TABLES: Partial<Record<REPORT_TARGETS, [string, string]>> = {
+    [REPORT_TARGETS.post]: ['posts', 'post_id'],
+    [REPORT_TARGETS.fragment]: ['fragments', 'fragment_id'],
+    [REPORT_TARGETS.comment]: ['comments', 'comment_id'],
+    [REPORT_TARGETS.message]: ['messages', 'message_id'],
 };
+
+const HIDE_SQL = Object.fromEntries(
+    Object.entries(CONTENT_TABLES).map(([type, [table, key]]) => [
+        type,
+        `WITH hidden AS (
+             UPDATE public.${table} SET hidden_at = now()
+             WHERE ${key} = $1 AND hidden_at IS NULL
+             RETURNING hidden_at)
+         SELECT hidden_at FROM hidden
+         UNION ALL
+         SELECT hidden_at FROM public.${table} WHERE ${key} = $1 AND hidden_at IS NOT NULL`,
+    ])
+) as Partial<Record<REPORT_TARGETS, string>>;
 
 const SANCTIONS = new Set(['warn', 'suspend', 'ban']);
 
@@ -97,11 +112,28 @@ function authorize(
     }
 }
 
-async function apply(tx: Queryable, report: ReportRow, body: ActionBody) {
+async function apply(
+    tx: Queryable,
+    report: ReportRow,
+    body: ActionBody,
+    sync: SyncModeration
+) {
     switch (body.action) {
-        case 'hide_content':
-            await tx.query(HIDE_SQL[report.target_type]!, [report.target_id]);
+        case 'hide_content': {
+            const { rows } = await tx.query<{ hidden_at: Date }>(
+                HIDE_SQL[report.target_type]!,
+                [report.target_id]
+            );
+            if (rows[0]) {
+                await sync({
+                    kind: 'content',
+                    type: report.target_type as SyncedContent,
+                    id: report.target_id,
+                    hiddenAt: rows[0].hidden_at,
+                });
+            }
             return null;
+        }
         case 'suspend': {
             const { rows } = await tx.query<{ suspended_until: Date }>(
                 `UPDATE public.users
@@ -112,6 +144,12 @@ async function apply(tx: Queryable, report: ReportRow, body: ActionBody) {
                 [report.author_id, body.suspend_days]
             );
             if (!rows[0]) throw new HttpError(409, 'ALREADY_BANNED');
+            await sync({
+                kind: 'account',
+                userId: report.author_id!,
+                status: 'suspended',
+                suspendedUntil: rows[0].suspended_until,
+            });
             return rows[0].suspended_until;
         }
         case 'ban':
@@ -121,6 +159,12 @@ async function apply(tx: Queryable, report: ReportRow, body: ActionBody) {
                  WHERE user_id = $1`,
                 [report.author_id]
             );
+            await sync({
+                kind: 'account',
+                userId: report.author_id!,
+                status: 'banned',
+                suspendedUntil: null,
+            });
             return null;
         default:
             return null;
@@ -129,8 +173,10 @@ async function apply(tx: Queryable, report: ReportRow, body: ActionBody) {
 
 export function reportActionsRouter({
     db,
+    syncModeration = skipModerationSync,
 }: {
     db: Pick<Database, 'withSystem'>;
+    syncModeration?: SyncModeration;
 }): Router {
     const router = Router();
 
@@ -160,7 +206,12 @@ export function reportActionsRouter({
                 if (!report) throw new HttpError(404, 'NOT_FOUND');
 
                 authorize(report, action, moderatorId, actorRole);
-                const suspendUntil = await apply(tx, report, action);
+                const suspendUntil = await apply(
+                    tx,
+                    report,
+                    action,
+                    syncModeration
+                );
 
                 const sanction = SANCTIONS.has(action.action);
                 await logModerationAction(tx, {
@@ -213,6 +264,14 @@ export function reportActionsRouter({
         } catch (error) {
             if (error instanceof HttpError) {
                 res.status(error.status).json({ error: error.code });
+                return;
+            }
+            if (error instanceof ModerationSyncError) {
+                req.log.error(
+                    { err: error, reportId: reportId.data },
+                    'moderation sync to supabase failed'
+                );
+                res.status(503).json({ error: 'MODERATION_SYNC_UNAVAILABLE' });
                 return;
             }
             next(error);

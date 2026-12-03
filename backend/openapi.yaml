@@ -382,6 +382,8 @@ paths:
                         application/json:
                             schema: { $ref: '#/components/schemas/Error' }
                 '413': { $ref: '#/components/responses/PayloadTooLarge' }
+                '503':
+                    { $ref: '#/components/responses/ModerationSyncUnavailable' }
 
     /admin/users:
         get:
@@ -515,6 +517,8 @@ paths:
                     content:
                         application/json:
                             schema: { $ref: '#/components/schemas/Error' }
+                '503':
+                    { $ref: '#/components/responses/ModerationSyncUnavailable' }
 
     /admin/content/{type}/{id}/restore:
         post:
@@ -571,6 +575,8 @@ paths:
                     content:
                         application/json:
                             schema: { $ref: '#/components/schemas/Error' }
+                '503':
+                    { $ref: '#/components/responses/ModerationSyncUnavailable' }
 
     /admin/audit:
         get:
@@ -766,6 +772,11 @@ components:
                     schema: { $ref: '#/components/schemas/Error' }
         NotConfigured:
             description: '`AUTH_NOT_CONFIGURED` o `ACCOUNT_STATUS_UNAVAILABLE`: a la API le falta configuración.'
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/Error' }
+        ModerationSyncUnavailable:
+            description: '`MODERATION_SYNC_UNAVAILABLE`: no se pudo aplicar el cambio en Supabase, así que tampoco se aplicó en Azure. Se puede reintentar.'
             content:
                 application/json:
                     schema: { $ref: '#/components/schemas/Error' }

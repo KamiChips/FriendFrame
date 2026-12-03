@@ -4,6 +4,11 @@ import type { Database, Queryable } from '../../db/with-user.js';
 import { HttpError, REPORT_TARGETS } from '../../helpers/resolve-target.js';
 import type { EvidenceReader } from '../../services/evidence-reader.js';
 import { logModerationAction } from '../../services/moderation-log.js';
+import {
+    ModerationSyncError,
+    skipModerationSync,
+    type SyncModeration,
+} from '../../services/moderation-sync.js';
 
 const userIdSchema = z.uuid();
 const restoreUserBody = z.strictObject({
@@ -235,9 +240,11 @@ function toTimeline(row: TimelineRow) {
 export function adminUsersRouter({
     db,
     evidence,
+    syncModeration = skipModerationSync,
 }: {
     db: Pick<Database, 'withSystem'>;
     evidence?: Pick<EvidenceReader, 'mediaUrl'>;
+    syncModeration?: SyncModeration;
 }): Router {
     const router = Router();
 
@@ -257,6 +264,14 @@ export function adminUsersRouter({
     const sendError = (res: Response, error: unknown) => {
         if (error instanceof HttpError) {
             res.status(error.status).json({ error: error.code });
+            return true;
+        }
+        if (error instanceof ModerationSyncError) {
+            res.req.log.error(
+                { err: error },
+                'moderation sync to supabase failed'
+            );
+            res.status(503).json({ error: 'MODERATION_SYNC_UNAVAILABLE' });
             return true;
         }
         return false;
@@ -483,6 +498,12 @@ export function adminUsersRouter({
                      WHERE user_id = $1`,
                     [userId.data]
                 );
+                await syncModeration({
+                    kind: 'account',
+                    userId: userId.data,
+                    status: 'active',
+                    suspendedUntil: null,
+                });
                 await logModerationAction(tx, {
                     moderatorId,
                     action: 'restore',
@@ -529,6 +550,12 @@ export function adminUsersRouter({
                     contentId.data,
                 ]);
                 if (!rows[0]) throw new HttpError(404, 'NOT_HIDDEN');
+                await syncModeration({
+                    kind: 'content',
+                    type: type.data,
+                    id: contentId.data,
+                    hiddenAt: null,
+                });
 
                 await logModerationAction(tx, {
                     moderatorId,
