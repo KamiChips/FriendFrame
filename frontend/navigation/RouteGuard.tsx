@@ -11,11 +11,14 @@ export function RouteGuard() {
         if (loading) return;
 
         const isAuthGroup = segments[0] === '(auth)';
+        const isLoginScreen = segments[1] === 'login';
         const isEmailConfirmed = !!user?.email_confirmed_at;
 
-        if (!user && pendingVerificationEmail) {
+        if (!user && pendingVerificationEmail && !isLoginScreen) {
             router.replace(
-                `/(auth)/verify-email?email=${encodeURIComponent(pendingVerificationEmail)}`
+                `/(auth)/verify-email?email=${encodeURIComponent(
+                    pendingVerificationEmail
+                )}`
             );
         } else if (!user && !isAuthGroup) {
             router.replace('/(auth)/login');
@@ -23,5 +26,6 @@ export function RouteGuard() {
             router.replace('/(tabs)/Feed');
         }
     }, [user, loading, segments, pendingVerificationEmail]);
+
     return null;
 }
