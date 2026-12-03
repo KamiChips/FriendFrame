@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:ci": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:e2e:full": "playwright test -c playwright.full.config.ts"
+    "test:e2e:full": "playwright test -c playwright.full.config.ts",
+    "check:headers": "node scripts/check-headers.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.7",

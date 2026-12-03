@@ -8,3 +8,4 @@ coverage/
 .env.*
 !.env.example
 !.env.docker.example
+scripts/demo-accounts.json

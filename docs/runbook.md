@@ -9,14 +9,14 @@ az login
 az account set --subscription "<ID de la suscripción>"
 ```
 
-| Recurso | Nombre |
-| --- | --- |
-| Resource group | `rg-friendframe-dev` |
-| API (Container App) | `ca-friendframe-dev-api` |
-| Panel (Static Web App) | `stapp-friendframe-dev-0507y` |
-| Postgres | `psql-friendframe-dev-0507y` (base `friendframe`) |
-| Key Vault | `kv-friendframe-dev0507y` |
-| Storage | `az storage account list -g rg-friendframe-dev --query "[0].name" -o tsv` |
+| Recurso                | Nombre                                                                    |
+| ---------------------- | ------------------------------------------------------------------------- |
+| Resource group         | `rg-friendframe-dev`                                                      |
+| API (Container App)    | `ca-friendframe-dev-api`                                                  |
+| Panel (Static Web App) | `stapp-friendframe-dev-0507y`                                             |
+| Postgres               | `psql-friendframe-dev-0507y` (base `friendframe`)                         |
+| Key Vault              | `kv-friendframe-dev0507y`                                                 |
+| Storage                | `az storage account list -g rg-friendframe-dev --query "[0].name" -o tsv` |
 
 Varias secciones necesitan reiniciar la API para que lea de nuevo Key Vault. Siempre es el mismo comando:
 
@@ -33,7 +33,7 @@ az containerapp revision restart -g rg-friendframe-dev -n ca-friendframe-dev-api
 
 El panel no tiene ninguna ruta HTTP para crear admins. El primero se asigna con un script que usa la conexión de `ffadmin`; después, ese admin da roles desde la pantalla **Team** del panel.
 
-1. La persona debe haber iniciado sesión al menos una vez en la app, para que exista en `public.users`.
+1. La persona debe existir en `public.users` de **Azure** con el mismo id que su cuenta de Supabase Auth. Las cuentas que existían cuando se migró la base desde Supabase ya están; una cuenta creada en la app después no llega sola, porque la app todavía escribe en Supabase.
 2. Abre el firewall de Postgres para tu IP, asigna el rol y vuelve a cerrar:
 
    ```powershell
@@ -45,11 +45,11 @@ El panel no tiene ninguna ruta HTTP para crear admins. El primero se asigna con 
 
 3. La persona entra al panel con su cuenta y debe ver **Audit log** y **Team** en el menú.
 
-| Si el script dice | Significa |
-| --- | --- |
-| `No existe un usuario con el correo ...` | Todavía no inicia sesión en la app, o el correo está mal escrito |
-| Que ya es admin | No cambió nada |
-| Que era moderador | Ahora es admin |
+| Si el script dice                        | Significa                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| `No existe un usuario con el correo ...` | La cuenta no está en la base de Azure, o el correo está mal escrito |
+| Que ya es admin                          | No cambió nada                                                      |
+| Que era moderador                        | Ahora es admin                                                      |
 
 Quitar un admin se hace desde **Team**. La API no deja quitar el rol al último admin ni que alguien cambie su propio rol.
 
@@ -70,11 +70,11 @@ Las dos alertas llegan por correo a las direcciones de `contact_emails` (`infra/
 
 2. Según la respuesta:
 
-   | Respuesta | Qué revisar |
-   | --- | --- |
-   | `"db":"error"` | `az postgres flexible-server show -g rg-friendframe-dev -n psql-friendframe-dev-0507y --query state -o tsv`. Si dice `Stopped`, enciéndelo con `az postgres flexible-server start ...`. Azure también enciende solo un servidor que lleva 7 días apagado |
-   | `"blob":"error"` | Que la llave del Storage no haya cambiado sin actualizar Key Vault (ver [Llave del Storage](#llave-del-storage)) |
-   | No responde | Los logs del contenedor (abajo). Si dice `No se pudieron leer de Key Vault` o `Invalid Configuration`, falta un secreto o una variable |
+   | Respuesta        | Qué revisar                                                                                                                                                                                                                                              |
+   | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `"db":"error"`   | `az postgres flexible-server show -g rg-friendframe-dev -n psql-friendframe-dev-0507y --query state -o tsv`. Si dice `Stopped`, enciéndelo con `az postgres flexible-server start ...`. Azure también enciende solo un servidor que lleva 7 días apagado |
+   | `"blob":"error"` | Que la llave del Storage no haya cambiado sin actualizar Key Vault (ver [Llave del Storage](#llave-del-storage))                                                                                                                                         |
+   | No responde      | Los logs del contenedor (abajo). Si dice `No se pudieron leer de Key Vault` o `Invalid Configuration`, falta un secreto o una variable                                                                                                                   |
 
 3. Logs del contenedor:
 
@@ -92,6 +92,7 @@ Las dos alertas llegan por correo a las direcciones de `contact_emails` (`infra/
    ```
 
    Después corrige el error con un PR normal: el siguiente despliegue vuelve a la imagen nueva.
+
 3. Si son `503` en todas las rutas protegidas, revisa `AUTH_NOT_CONFIGURED` (falta `SUPABASE_URL`) o la alerta de `/health`.
 
 ---
@@ -100,12 +101,12 @@ Las dos alertas llegan por correo a las direcciones de `contact_emails` (`infra/
 
 Rota un secreto cuando alguien deja el equipo, cuando sospechas que se filtró (ver [sección 5](#5-si-se-filtra-una-llave)) o como práctica cada semestre.
 
-| Secreto (Key Vault) | Qué protege | Quién lo usa | Cómo se rota |
-| --- | --- | --- | --- |
-| `database-url` | Usuario `app_user` de Postgres | La API | [Contraseña de app_user](#contraseña-de-app_user) |
-| `db-admin-password` | Usuario `ffadmin` de Postgres | Migraciones, `seed-admin`, el equipo | [Contraseña de ffadmin](#contraseña-de-ffadmin) |
-| `blob-connection-string` | Storage (evidencia y media) | La API | [Llave del Storage](#llave-del-storage) |
-| `jwt-secret` | Reservado para la API | La API (hoy ninguna ruta firma con él) | [jwt-secret](#jwt-secret) |
+| Secreto (Key Vault)      | Qué protege                    | Quién lo usa                           | Cómo se rota                                      |
+| ------------------------ | ------------------------------ | -------------------------------------- | ------------------------------------------------- |
+| `database-url`           | Usuario `app_user` de Postgres | La API                                 | [Contraseña de app_user](#contraseña-de-app_user) |
+| `db-admin-password`      | Usuario `ffadmin` de Postgres  | Migraciones, `seed-admin`, el equipo   | [Contraseña de ffadmin](#contraseña-de-ffadmin)   |
+| `blob-connection-string` | Storage (evidencia y media)    | La API                                 | [Llave del Storage](#llave-del-storage)           |
+| `jwt-secret`             | Reservado para la API          | La API (hoy ninguna ruta firma con él) | [jwt-secret](#jwt-secret)                         |
 
 Las rotaciones que generan una contraseña nueva usan `terraform apply -replace`. El CI no acepta `-replace`, así que se corren desde una laptop, en `infra/terraform`, con tu `devs.tfvars`. Antes de aplicar, lee el plan: solo deben cambiar el `random_password` y lo que depende de él.
 
@@ -184,12 +185,12 @@ Después reinicia la API. Hoy no invalida nada, porque ninguna ruta firma tokens
 
 ### Fuera de Azure
 
-| Llave | Dónde se rota | Efecto |
-| --- | --- | --- |
-| Llaves de firma JWT de Supabase | Supabase → Project Settings → JWT Keys → *Rotate* | La API las descarga sola del JWKS del proyecto; no hay que tocarla. Las sesiones firmadas con la llave anterior dejan de valer cuando la revocas |
-| `service_role` de Supabase | Supabase → Project Settings → API Keys | Actualiza el `.env` de quien corra las pruebas de integración de la app. La app y el panel no la usan |
-| Token de despliegue de Static Web Apps | `az staticwebapp secrets reset-api-key -g rg-friendframe-dev -n stapp-friendframe-dev-0507y` | El CI lo pide de nuevo en cada despliegue con OIDC; no hay que guardarlo en ningún lado |
-| Anon key de Supabase | No se rota por filtración: es pública y viaja en la app | — |
+| Llave                                  | Dónde se rota                                                                                | Efecto                                                                                                                                           |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Llaves de firma JWT de Supabase        | Supabase → Project Settings → JWT Keys → _Rotate_                                            | La API las descarga sola del JWKS del proyecto; no hay que tocarla. Las sesiones firmadas con la llave anterior dejan de valer cuando la revocas |
+| `service_role` de Supabase             | Supabase → Project Settings → API Keys                                                       | Actualiza el `.env` de quien corra las pruebas de integración de la app. La app y el panel no la usan                                            |
+| Token de despliegue de Static Web Apps | `az staticwebapp secrets reset-api-key -g rg-friendframe-dev -n stapp-friendframe-dev-0507y` | El CI lo pide de nuevo en cada despliegue con OIDC; no hay que guardarlo en ningún lado                                                          |
+| Anon key de Supabase                   | No se rota por filtración: es pública y viaja en la app                                      | —                                                                                                                                                |
 
 ---
 
@@ -255,12 +256,12 @@ Una llave filtrada es la que apareció en un commit, un PR, un issue, un chat, u
 1. **Rótala de inmediato** con la tabla de la [sección 3](#3-rotar-secretos). Es lo único que la invalida; borrar el mensaje o el commit no basta porque ya pudo copiarse.
 2. **Revisa si alguien la usó** desde que se filtró:
 
-   | Llave | Dónde mirar |
-   | --- | --- |
-   | Postgres (`app_user`, `ffadmin`) | `moderation_actions` y los cambios recientes en `users` (`account_status`), `user_roles` y `reports` |
-   | Storage | En el portal: Storage → Containers → `media` y `moderation-evidence`, ordenados por fecha. Busca blobs que no reconozcas |
-   | Cualquier recurso de Azure | Registro de actividad: `az monitor activity-log list -g rg-friendframe-dev --offset 7d -o table` |
-   | Supabase | Supabase → Logs → Auth y API |
+   | Llave                            | Dónde mirar                                                                                                              |
+   | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+   | Postgres (`app_user`, `ffadmin`) | `moderation_actions` y los cambios recientes en `users` (`account_status`), `user_roles` y `reports`                     |
+   | Storage                          | En el portal: Storage → Containers → `media` y `moderation-evidence`, ordenados por fecha. Busca blobs que no reconozcas |
+   | Cualquier recurso de Azure       | Registro de actividad: `az monitor activity-log list -g rg-friendframe-dev --offset 7d -o table`                         |
+   | Supabase                         | Supabase → Logs → Auth y API                                                                                             |
 
 3. **Limpia el lugar donde apareció.** Si fue un commit, la llave ya no sirve después del paso 1, así que no es necesario reescribir el historial. Agrega la huella a `.gitleaksignore` solo si gitleaks la marca y ya está rotada, con un comentario que lo explique.
 4. **Avisa** al equipo y, si se usó, al profesor. Anota qué se filtró, cuándo, dónde, cuándo se rotó y qué encontraste en el paso 2.

@@ -52,6 +52,7 @@
             "reactCompiler": true
         },
         "extra": {
+            "apiUrl": "https://ca-friendframe-dev-api.wonderfulcoast-7f9f6046.centralus.azurecontainerapps.io",
             "router": {
                 "asyncRoutes": {
                     "web": true

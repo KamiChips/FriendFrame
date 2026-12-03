@@ -32,6 +32,7 @@ blob-report/
 
 /docs/*
 !/docs/runbook.md
+!/docs/demo.md
 
 .migration/
 

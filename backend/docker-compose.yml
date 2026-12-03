@@ -15,8 +15,10 @@ services:
 
     azurite:
         image: mcr.microsoft.com/azure-storage/azurite
-        command: azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+        command: azurite-blob --blobHost 0.0.0.0 --location /data --skipApiVersionCheck
         ports: ['10000:10000']
+        volumes: [azurite:/data]
 
 volumes:
     pgdata:
+    azurite:
