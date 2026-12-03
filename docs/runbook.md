@@ -33,23 +33,27 @@ az containerapp revision restart -g rg-friendframe-dev -n ca-friendframe-dev-api
 
 El panel no tiene ninguna ruta HTTP para crear admins. El primero se asigna con un script que usa la conexión de `ffadmin`; después, ese admin da roles desde la pantalla **Team** del panel.
 
-1. La persona debe existir en `public.users` de **Azure** con el mismo id que su cuenta de Supabase Auth. Las cuentas que existían cuando se migró la base desde Supabase ya están; una cuenta creada en la app después no llega sola, porque la app todavía escribe en Supabase.
+1. La persona debe existir en `public.users` de **Azure** con el mismo id que su cuenta de Supabase Auth. Las cuentas que existían cuando se migró la base desde Supabase ya están; una cuenta creada en la app después no llega sola, porque la app todavía escribe en Supabase. Para esas, copia su _UID_ de Supabase → Authentication → Users y pásalo con `-UserId` y `-Username`: el script la registra en Azure antes de asignar el rol.
 2. Abre el firewall de Postgres para tu IP, asigna el rol y vuelve a cerrar:
 
    ```powershell
    cd backend
    ./scripts/db-access.ps1 open
    ./scripts/seed-admin.ps1 -Email persona@cetys.edu.mx
+   ./scripts/seed-admin.ps1 -Email nueva@cetys.edu.mx -UserId <uid> -Username nueva -FullName "Nombre Apellido"
+   ./scripts/seed-admin.ps1 -Email otra@cetys.edu.mx -Role moderator -UserId <uid> -Username otra
    ./scripts/db-access.ps1 close
    ```
 
-3. La persona entra al panel con su cuenta y debe ver **Audit log** y **Team** en el menú.
+3. La persona entra al panel con su cuenta. Un admin ve **Audit log** y **Team** en el menú; un moderador no.
 
-| Si el script dice                        | Significa                                                           |
-| ---------------------------------------- | ------------------------------------------------------------------- |
-| `No existe un usuario con el correo ...` | La cuenta no está en la base de Azure, o el correo está mal escrito |
-| Que ya es admin                          | No cambió nada                                                      |
-| Que era moderador                        | Ahora es admin                                                      |
+| Si el script dice                        | Significa                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `No existe un usuario con el correo ...` | La cuenta no está en Azure: agrega `-UserId` y `-Username`, o revisa el correo |
+| `El id ... ya pertenece a ...`           | Ese UID ya está registrado con otro correo                                     |
+| `El username ... ya lo usa otra cuenta`  | Usa el mismo username que tiene en la app, o uno libre                         |
+| Que ya tiene ese rol                     | No cambió nada                                                                 |
+| `... es el único admin`                  | Asigna otro admin antes de bajarlo a moderador                                 |
 
 Quitar un admin se hace desde **Team**. La API no deja quitar el rol al último admin ni que alguien cambie su propio rol.
 
