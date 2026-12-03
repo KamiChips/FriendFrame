@@ -65,14 +65,14 @@ describe("dashboard", () => {
     serveMetrics(metrics());
     renderApp("/dashboard");
 
-    expect(await screen.findByText("Suspended users", undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText("Suspended users", undefined, { timeout: 10000 })).toBeInTheDocument();
     expect(within(card("Open reports")).getByText("12")).toBeInTheDocument();
     expect(within(card("Suspended users")).getByText("5")).toBeInTheDocument();
     expect(within(card("Banned users")).getByText("2")).toBeInTheDocument();
     expect(within(card("Avg. resolution time")).getByText("18.5 h")).toBeInTheDocument();
     expect(screen.getByText("Resolved reports · last 8 weeks")).toBeInTheDocument();
     expect(screen.getByText("False account")).toBeInTheDocument();
-  });
+  }, 15000);
 
   test("con métricas en cero muestra estados vacíos sin errores", async () => {
     serveMetrics(

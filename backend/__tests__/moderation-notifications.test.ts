@@ -174,4 +174,52 @@ describe.skipIf(!url)('notificaciones de moderación (Postgres)', () => {
             )
         ).rejects.toThrow(/notifications_moderation_action/);
     });
+
+    it('un usuario no puede fingir un aviso de moderación ni a otro actor', async () => {
+        const insertAs = (userId: string, sql: string, params: unknown[]) =>
+            db.withUser(userId, (tx) => tx.query(sql, params));
+
+        await expect(
+            insertAs(
+                reporter,
+                `INSERT INTO public.notifications (user_id, type, moderation_action)
+                 VALUES ($1, 'moderation', 'ban')`,
+                [author]
+            )
+        ).rejects.toThrow(/row-level security|política de seguridad/);
+        await expect(
+            insertAs(
+                reporter,
+                `INSERT INTO public.notifications (user_id, type, actor_id)
+                 VALUES ($1, 'new_follower', $2)`,
+                [author, reporter2]
+            )
+        ).rejects.toThrow(/row-level security|política de seguridad/);
+
+        await insertAs(
+            reporter,
+            `INSERT INTO public.notifications (user_id, type, actor_id)
+             VALUES ($1, 'new_follower', $2)`,
+            [author, reporter]
+        );
+    });
+
+    it('el dueño solo puede marcar sus avisos como leídos', async () => {
+        const [notice] = await notificationsOf(author);
+        await db.withUser(author, (tx) =>
+            tx.query(
+                'UPDATE public.notifications SET is_read = true WHERE notification_id = $1',
+                [notice.notification_id]
+            )
+        );
+        await expect(
+            db.withUser(author, (tx) =>
+                tx.query(
+                    `UPDATE public.notifications SET moderation_action = 'warn'
+                     WHERE notification_id = $1`,
+                    [notice.notification_id]
+                )
+            )
+        ).rejects.toThrow(/permission denied|permiso denegado/);
+    });
 });

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
@@ -12,7 +13,7 @@ import {
 
 const SUPABASE_URL = 'https://proyecto.supabase.co';
 const ISSUER = `${SUPABASE_URL}/auth/v1`;
-const SECRET = 'secreto-de-prueba-de-al-menos-32-caracteres';
+const SECRET = randomBytes(32).toString('base64url');
 const USER_ID = '3f1c2a5e-8b7d-4c6a-9e2f-1a2b3c4d5e6f';
 
 function appWith(verifyToken: VerifyToken | undefined) {
