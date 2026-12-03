@@ -6,6 +6,12 @@ resource "azurerm_static_web_app" "main" {
   sku_size                     = "Free"
   preview_environments_enabled = false
   tags                         = local.tags
-}
 
+  lifecycle {
+    ignore_changes = [
+      repository_url,
+      repository_branch,
+    ]
+  }
+}
 

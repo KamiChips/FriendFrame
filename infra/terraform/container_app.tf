@@ -74,6 +74,10 @@ resource "azurerm_container_app" "api" {
         value = "https://${azurerm_static_web_app.main.default_host_name}"
       }
       env {
+        name  = "SUPABASE_URL"
+        value = var.supabase_url
+      }
+      env {
         name  = "KEY_VAULT_URL"
         value = azurerm_key_vault.main.vault_uri
       }

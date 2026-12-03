@@ -30,6 +30,7 @@ const app = createApp(
     {
         nodeEnv: env.NODE_ENV,
         corsOrigins: env.CORS_ORIGINS,
+        trustProxyHops: env.TRUST_PROXY_HOPS,
         health: {
             db: () => pool.query('SELECT 1'),
             blob: () =>

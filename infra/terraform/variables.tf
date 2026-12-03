@@ -61,3 +61,14 @@ variable "enable_api" {
     error_message = "enable_api = true necesita enable_database = true: la API usa el secreto database-url, que solo existe con la base de datos encendida."
   }
 }
+
+variable "supabase_url" {
+  type        = string
+  default     = "https://qhrdaltkmfhrphopymaf.supabase.co"
+  description = "URL pública del proyecto Supabase. La API descarga de aquí las llaves (JWKS) para verificar los tokens de la app y del panel"
+
+  validation {
+    condition     = startswith(var.supabase_url, "https://")
+    error_message = "supabase_url debe empezar con https://"
+  }
+}

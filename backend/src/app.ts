@@ -22,6 +22,7 @@ import { meRouter } from './routes/me.js';
 export interface AppConfig {
     nodeEnv?: 'development' | 'test' | 'production';
     corsOrigins?: string[];
+    trustProxyHops?: number;
     health?: HealthChecks;
     verifyToken?: VerifyToken;
     getStaffRole?: GetStaffRole;
@@ -65,6 +66,10 @@ export function createApp(
 
     // No anunciar "X-Powered-By: Express": le da pistas a un atacante.
     app.disable('x-powered-by');
+    app.set(
+        'trust proxy',
+        config.trustProxyHops ?? (nodeEnv === 'production' ? 1 : 0)
+    );
 
     // Logs: solo id, método, ruta (sin query) y status. Nunca headers ni body.
     app.use(
