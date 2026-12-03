@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 export function RouteGuard() {
     const { user, loading, pendingVerificationEmail } = useAuth();
-    const segments = useSegments();
+    const segments = useSegments() as string[];
     const router = useRouter();
 
     useEffect(() => {
